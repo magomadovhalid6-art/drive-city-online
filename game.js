@@ -150,7 +150,7 @@ activeCar.position.set(0, 0, 0);
 // ЗАГРУЗКА НАСТОЯЩЕЙ МОДЕЛИ PRIORА
 function loadPriora() {
   loader.load(
-    new URL("./priora.glb", import.meta.url).href,
+    new URL("./priora-v3.glb", import.meta.url).href,
     (gltf) => {
       const model = gltf.scene;
 
