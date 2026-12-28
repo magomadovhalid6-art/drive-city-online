@@ -417,6 +417,60 @@ activeCar.add(placeholder);
 
 activeCar.position.set(0, 0, 0);
 
+
+// ПРОЦЕДУРНЫЙ ИНТЕРЬЕР PRIORA: ТОРПЕДО, ПРИБОРЫ, РУЛЬ И СИДЕНЬЯ
+function addPrioraInterior() {
+  const cabin = new THREE.Group();
+  const dashMat = new THREE.MeshStandardMaterial({ color: 0x171b1e, roughness: 0.82 });
+  const softMat = new THREE.MeshStandardMaterial({ color: 0x292f33, roughness: 0.9 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x737d82, metalness: 0.72, roughness: 0.28 });
+  const screenMat = new THREE.MeshStandardMaterial({ color: 0x07151b, emissive: 0x12313a, emissiveIntensity: 0.65 });
+  const seatMat = new THREE.MeshStandardMaterial({ color: 0x111416, roughness: 0.96 });
+  box(1.95, 0.34, 0.52, dashMat, 0, 1.02, 1.38, cabin);
+  box(1.98, 0.09, 0.48, softMat, 0, 1.22, 1.33, cabin);
+  box(0.52, 0.28, 0.055, screenMat, 0, 1.25, 1.08, cabin);
+  box(0.34, 0.17, 0.045, trimMat, 0, 0.91, 1.08, cabin);
+  for (const x of [-0.48, 0.48]) {
+    const gauge = new THREE.Mesh(new THREE.CylinderGeometry(0.105,0.105,0.025,24), screenMat);
+    gauge.rotation.x = Math.PI / 2;
+    gauge.position.set(x, 1.25, 1.085);
+    cabin.add(gauge);
+  }
+  // Центральная консоль и тоннель коробки передач
+  box(0.5, 0.38, 1.05, softMat, 0.12, 0.72, 0.55, cabin);
+  box(0.42, 0.06, 0.38, trimMat, 0.12, 0.94, 0.53, cabin);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.09,16,12), trimMat);
+  knob.position.set(0.12, 1.04, 0.38);
+  cabin.add(knob);
+  // Руль водителя слева, его плоскость обращена к водителю
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.31,0.045,12,40), softMat);
+  rim.position.set(-0.55, 1.18, 0.72);
+  cabin.add(rim);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.105,0.105,0.09,24), trimMat);
+  hub.rotation.x = Math.PI / 2;
+  hub.position.set(-0.55,1.18,0.72);
+  cabin.add(hub);
+  for (let i=0;i<3;i++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.045,0.28,0.055), trimMat);
+    spoke.position.set(-0.55,1.18,0.72);
+    spoke.rotation.z = i * Math.PI * 2/3;
+    cabin.add(spoke);
+  }
+  // Передние кресла и подголовники
+  for (const x of [-0.58,0.58]) {
+    box(0.72,0.78,0.62,seatMat,x,0.82,-0.72,cabin);
+    box(0.58,0.34,0.24,seatMat,x,1.38,-0.88,cabin);
+  }
+  // Стойки лобового стекла внутри салона
+  for (const x of [-0.92,0.92]) {
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.09,0.92,0.12), softMat);
+    pillar.position.set(x,1.55,1.05);
+    pillar.rotation.x = -0.22;
+    cabin.add(pillar);
+  }
+  activeCar.add(cabin);
+}
+
 // ЗАГРУЗКА НАСТОЯЩЕЙ МОДЕЛИ PRIORА
 function loadPriora() {
   showToast("ЗАГРУЖАЕМ 3D PRIORA...");
@@ -471,6 +525,7 @@ function loadPriora() {
 
         activeCar.remove(placeholder);
         activeCar.add(modelPivot);
+        addPrioraInterior();
 
         console.log("3D Priora загружена и выровнена:", urls[index]);
         showToast("3D PRIORA ЗАГРУЖЕНА!");
@@ -641,29 +696,34 @@ bindButton("gasBtn", "gas");
 bindButton("brakeBtn", "brake");
 
 const steeringWheel = document.getElementById("steeringWheel");
-let wheelStartX = 0;
-let wheelStartSteeringAngle = 0;
+let steeringInput = 0;
+let wheelLastPointerAngle = 0;
 if (steeringWheel) {
   steeringWheel.style.touchAction = "none";
+  const pointerAngle = (e) => {
+    const rect = steeringWheel.getBoundingClientRect();
+    return Math.atan2(
+      e.clientY - (rect.top + rect.height / 2),
+      e.clientX - (rect.left + rect.width / 2)
+    );
+  };
   steeringWheel.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     steeringPointer = e.pointerId;
-    wheelStartX = e.clientX;
-    wheelStartSteeringAngle = steeringAngle;
+    wheelLastPointerAngle = pointerAngle(e);
     steeringWheel.setPointerCapture(e.pointerId);
   });
   steeringWheel.addEventListener("pointermove", (e) => {
     if (steeringPointer !== e.pointerId) return;
     e.preventDefault();
-    // Горизонтальное движение пальца совпадает с направлением поворота:
-    // палец влево — руль влево, палец вправо — руль вправо.
-    steeringAngle = THREE.MathUtils.clamp(
-      wheelStartSteeringAngle + (e.clientX - wheelStartX) * 2.0,
-      -125, 125
-    );
-    steeringWheel.style.transform = "rotate(" + steeringAngle + "deg)";
-    keys.left = steeringAngle < -7;
-    keys.right = steeringAngle > 7;
+    const nextAngle = pointerAngle(e);
+    let delta = nextAngle - wheelLastPointerAngle;
+    while (delta > Math.PI) delta -= Math.PI * 2;
+    while (delta < -Math.PI) delta += Math.PI * 2;
+    wheelLastPointerAngle = nextAngle;
+    steeringAngle = THREE.MathUtils.clamp(steeringAngle + delta * 82, -145, 145);
+    steeringInput = THREE.MathUtils.clamp(steeringAngle / 145, -1, 1);
+    steeringWheel.style.setProperty("--wheel-angle", steeringAngle + "deg");
   });
   const releaseWheel = () => { steeringPointer = null; };
   steeringWheel.addEventListener("pointerup", releaseWheel);
@@ -736,19 +796,19 @@ function updateHUD() {
   balance.textContent = "💰 $" + money;
 }
 
-// ПЕРЕКЛЮЧЕНИЕ КАМЕРЫ: 1P — НАД КРЫШЕЙ, 3P — СЗАДИ АВТОМОБИЛЯ
+// ПЕРЕКЛЮЧЕНИЕ КАМЕРЫ: 1P — В САЛОНЕ, 3P — СЗАДИ АВТОМОБИЛЯ
 let cameraMode = 0;
 const cameraBtn = document.getElementById("cameraBtn");
 function updateCameraButton() {
   if (!cameraBtn) return;
   cameraBtn.textContent = cameraMode === 0 ? "1P" : "3P";
-  cameraBtn.setAttribute("aria-label", cameraMode === 0 ? "Камера от первого лица над крышей" : "Камера от третьего лица");
+  cameraBtn.setAttribute("aria-label", cameraMode === 0 ? "Камера из салона автомобиля" : "Камера от третьего лица");
 }
 if (cameraBtn) {
   cameraBtn.addEventListener("click", () => {
     cameraMode = cameraMode === 0 ? 1 : 0;
     updateCameraButton();
-    showToast(cameraMode === 0 ? "КАМЕРА: 1-Е ЛИЦО — НАД КРЫШЕЙ" : "КАМЕРА: 3-Е ЛИЦО");
+    showToast(cameraMode === 0 ? "КАМЕРА: В САЛОНЕ" : "КАМЕРА: 3-Е ЛИЦО");
   });
 }
 updateCameraButton();
@@ -796,7 +856,7 @@ function animate() {
 
     const steeringPower = Math.min(Math.abs(speed) / 7, 1);
     // +Z — направление вперёд; отрицательный heading уводит автомобиль влево.
-    const steerInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const steerInput = THREE.MathUtils.clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + steeringInput, -1, 1);
     heading += steerInput * 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
 
     const forward = new THREE.Vector3(
@@ -829,9 +889,8 @@ function animate() {
     if (steeringPointer === null) {
       steeringAngle = THREE.MathUtils.damp(steeringAngle, 0, 5, dt);
       if (Math.abs(steeringAngle) < 0.6) steeringAngle = 0;
-      steeringWheel?.style.setProperty("transform", "rotate(" + steeringAngle + "deg)");
-      keys.left = steeringAngle < -8;
-      keys.right = steeringAngle > 8;
+      steeringInput = steeringAngle / 145;
+      steeringWheel?.style.setProperty("--wheel-angle", steeringAngle + "deg");
     }
 
     // Встречный поток едет по соседней полосе в обратную сторону.
@@ -847,16 +906,19 @@ function animate() {
     }
 
     if (cameraMode === 0) {
-      // 1P: камера над крышей, не внутри салона.
+      // 1P: камера внутри салона, на уровне глаз водителя.
+      const eyeX = -0.42;
+      const eyeY = 1.48;
+      const eyeZ = -0.48;
       camera.position.set(
-        activeCar.position.x + Math.sin(heading) * 0.12,
-        2.75,
-        activeCar.position.z + Math.cos(heading) * 0.12
+        activeCar.position.x + Math.cos(heading) * eyeX + Math.sin(heading) * eyeZ,
+        eyeY,
+        activeCar.position.z - Math.sin(heading) * eyeX + Math.cos(heading) * eyeZ
       );
       camera.lookAt(
-        activeCar.position.x + Math.sin(heading) * 28,
-        2.55,
-        activeCar.position.z + Math.cos(heading) * 28
+        camera.position.x + Math.sin(heading) * 30,
+        eyeY - 0.12,
+        camera.position.z + Math.cos(heading) * 30
       );
     } else {
       // 3P: классическая камера преследования за автомобилем.
