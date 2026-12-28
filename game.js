@@ -328,7 +328,110 @@ if ($("playerCount")) $("playerCount").textContent = "1 PLAYER";
 const clock = new THREE.Clock();
 const cameraTarget = new THREE.Vector3();
 
-function animate() {
+function animate() { // TRAFFIC LIGHTS AND PEDESTRIANS
+
+const trafficLight = new THREE.Group();
+scene.add(trafficLight);
+
+const poleMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
+const redMat = new THREE.MeshStandardMaterial({ color: 0xff0000, emissive: 0x550000 });
+const greenMat = new THREE.MeshStandardMaterial({ color: 0x00ff44, emissive: 0x005500 });
+const blackMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+
+function addTrafficLight(x, z) {
+  cube(0.15, 4, 0.15, poleMat, x, 2, z, trafficLight);
+  cube(0.7, 1.5, 0.45, blackMat, x, 4.5, z, trafficLight);
+
+  const red = new THREE.Mesh(
+    new THREE.SphereGeometry(0.18, 16, 16),
+    redMat
+  );
+  red.position.set(x, 4.9, z + 0.24);
+  trafficLight.add(red);
+
+  const green = new THREE.Mesh(
+    new THREE.SphereGeometry(0.18, 16, 16),
+    greenMat
+  );
+  green.position.set(x, 4.2, z + 0.24);
+  trafficLight.add(green);
+
+  return { red, green };
+}
+
+const lights = [
+  addTrafficLight(-5, -12),
+  addTrafficLight(5, 12)
+];
+
+let lightGreen = true;
+let lightTimer = 0;
+
+const pedestrians = [];
+
+function createPedestrian(x, z) {
+  const person = new THREE.Group();
+
+  const skin = new THREE.MeshStandardMaterial({ color: 0xd6a078 });
+  const clothes = new THREE.MeshStandardMaterial({
+    color: [0x2878d0, 0xe53935, 0x43a047][Math.floor(Math.random() * 3)]
+  });
+
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22, 0.28, 0.9, 10),
+    clothes
+  );
+  body.position.y = 1.05;
+  person.add(body);
+
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.22, 12, 12),
+    skin
+  );
+  head.position.y = 1.7;
+  person.add(head);
+
+  person.position.set(x, 0, z);
+  scene.add(person);
+
+  pedestrians.push({
+    person,
+    startX: x,
+    startZ: z,
+    progress: Math.random() * 5,
+    direction: Math.random() > 0.5 ? 1 : -1
+  });
+}
+
+for (let i = 0; i < 8; i++) {
+  createPedestrian(-5 + Math.random() * 10, -20 + i * 5);
+}
+
+function updateCityLife(dt) {
+  lightTimer += dt;
+
+  if (lightTimer > 8) {
+    lightTimer = 0;
+    lightGreen = !lightGreen;
+  }
+
+  for (const light of lights) {
+    light.red.visible = !lightGreen;
+    light.green.visible = lightGreen;
+  }
+
+  for (const p of pedestrians) {
+    p.progress += dt * 1.2;
+
+    p.person.position.x =
+      p.startX + Math.sin(p.progress) * 2 * p.direction;
+
+    p.person.position.z =
+      p.startZ + Math.cos(p.progress) * 1.5;
+  }
+}
+
+// END TRAFFIC LIGHTS AND PEDESTRIANS
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.04);
 
