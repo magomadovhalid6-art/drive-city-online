@@ -1163,3 +1163,12 @@ button {
   .control-btn { width: 58px; height: 58px; }
   .pedal { min-width: 58px; }
 }
+
+.mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0 3px}
+.mode-choice{min-height:62px;padding:10px;border:1px solid #ffffff20;border-radius:9px;background:#ffffff08;color:#fff;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:5px;font-family:Manrope;cursor:pointer}
+.mode-choice b{font-size:10px;letter-spacing:.7px}.mode-choice small{font-size:8px;color:#aab7bd}
+.mode-choice.selected{border-color:var(--lime);background:#c8f16918;box-shadow:inset 0 0 16px #c8f16912}
+.paint-panel{margin-top:12px;padding:12px;border:1px solid #ffffff20;border-radius:9px;background:#ffffff08}.paint-panel[hidden]{display:none}
+.paint-row{display:flex;flex-wrap:wrap;gap:6px}.paint-row button{padding:8px 10px;border:1px solid #ffffff2a;border-radius:7px;background:#ffffff10;color:#fff;font-size:8px}
+.asset-status{margin-top:10px;text-align:center;color:#91a0a9;font-size:8px;letter-spacing:1px}
+@media(max-height:760px){.start-screen{align-items:flex-start}.start-card{padding:20px;margin:auto}.mode-choice{min-height:54px}.choice{min-height:82px}}
