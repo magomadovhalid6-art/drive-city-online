@@ -263,6 +263,26 @@ function addDistrictBuilding(x, z, w, d, h, color) {
   addCollider(x, z, w / 2 + 1.2, d / 2 + 1.2);
 }
 
+// ЦЕНТРАЛЬНЫЙ ПРОСПЕКТ: ТРОТУАРЫ, БОРДЮРЫ, ДЕРЕВЬЯ И ОСВЕЩЕНИЕ
+for (const side of [-1, 1]) {
+  box(3.2, 0.16, 500, sidewalkMat, side * 11.7, 0.08, 0);
+  box(0.28, 0.22, 500, curbMat, side * 9.95, 0.1, 0);
+  for (let z = -228; z <= 228; z += 32) {
+    addStreetLamp(side * 13.7, z);
+  }
+  for (let z = -216; z <= 216; z += 48) {
+    addCityTree(side * 17.0, z, 0.82 + Math.random() * 0.12);
+  }
+}
+
+// ПЕШЕХОДНЫЕ ПЕРЕХОДЫ НА ГЛАВНОЙ УЛИЦЕ
+const crosswalkMat = new THREE.MeshStandardMaterial({ color: 0xf0eee4, roughness: 0.9 });
+for (const z of [-180, -90, 0, 90, 180]) {
+  for (let x = -7.5; x <= 7.5; x += 2.5) {
+    box(1.25, 0.035, 5.5, crosswalkMat, x, 0.095, z);
+  }
+}
+
 // ЧЕТЫРЕ ПРОДОЛЬНЫЕ УЛИЦЫ В ЖИЛЫХ РАЙОНАХ
 for (const side of [-1, 1]) {
   for (const roadX of [78, 158, 238]) {
