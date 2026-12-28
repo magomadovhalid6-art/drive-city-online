@@ -78,7 +78,7 @@ for (let z = -410; z <= 410; z += 24) {
     const w = 12 + Math.random() * 7;
     const d = 14 + Math.random() * 8;
     const h = 12 + Math.random() * 35;
-    const x = side * (18 + w / 2 + Math.random() * 9);
+    const x = side * (52 + w / 2 + Math.random() * 9);
 
     const mat = new THREE.MeshStandardMaterial({
       color: new THREE.Color().setHSL(
@@ -637,7 +637,7 @@ async function loadRealisticCityAssets() {
     apartment: "https://mint.gg/free-3d-models/download/apartment-tower-block.glb",
     house: "https://mint.gg/free-3d-models/download/10-marla-house.glb",
     building: "https://mint.gg/free-3d-models/download/realistic-city-building.glb",
-    car: "https://mint.gg/free-3d-models/download/black-city-taxi.glb",
+    car: "https://mint.gg/free-3d-models/download/black-car.glb",
     person: "https://mint.gg/free-3d-models/download/realistic-person.glb"
   };
   const results = await Promise.allSettled(Object.entries(sources).map(async ([key, url]) => [key, await loadGLB(url)]));
@@ -653,13 +653,13 @@ async function loadRealisticCityAssets() {
   const shops = [];
   for (const side of [-1, 1]) {
     for (const z of [-330, -220, -110, 0, 110, 220, 330]) {
-      apartments.push({ x: side * 365, z, halfX: 9, halfZ: 8 });
-      houses.push({ x: side * 285, z: z + 48, rotation: side < 0 ? Math.PI : 0, halfX: 8, halfZ: 8 });
-      if (z % 220 === 0) shops.push({ x: side * 425, z: z + 15, halfX: 8, halfZ: 8 });
+      apartments.push({ x: side * 49, z, halfX: 8, halfZ: 7 });
+      houses.push({ x: side * 31, z: z + 48, rotation: side < 0 ? Math.PI : 0, halfX: 7, halfZ: 7 });
+      if (z % 220 === 0) shops.push({ x: side * 68, z: z + 15, halfX: 9, halfZ: 8 });
     }
   }
-  if (assets.apartment) addAssetCopies(assets.apartment, apartments, 31, "building");
-  if (assets.house) addAssetCopies(assets.house, houses, 12, "building");
+  if (assets.apartment) addAssetCopies(assets.apartment, apartments, 34, "building");
+  if (assets.house) addAssetCopies(assets.house, houses, 14, "building");
   if (assets.building) addAssetCopies(assets.building, shops, 20, "building");
 
   // Реальные автомобили в потоке NPC: заменяем процедурные заглушки готовой GLB-моделью.
@@ -687,7 +687,7 @@ async function loadRealisticCityAssets() {
     const parked = [];
     for (const side of [-1, 1]) {
       for (const z of [-270, -160, -50, 60, 170, 280]) {
-        parked.push({ x: side * 305, z, rotation: side < 0 ? Math.PI / 2 : -Math.PI / 2 });
+        parked.push({ x: side * 13.5, z, rotation: side < 0 ? Math.PI / 2 : -Math.PI / 2 });
       }
     }
     addAssetCopies(assets.car, parked, 4.8, "parked-car");
@@ -699,7 +699,7 @@ async function loadRealisticCityAssets() {
     const pedestrians = [];
     for (const side of [-1, 1]) {
       for (const z of [-290, -170, -50, 70, 190, 310]) {
-        pedestrians.push({ x: side * 300, z, rotation: side < 0 ? Math.PI / 2 : -Math.PI / 2 });
+        pedestrians.push({ x: side * 19, z, rotation: side < 0 ? Math.PI / 2 : -Math.PI / 2 });
       }
     }
     addAssetCopies(assets.person, pedestrians, 1.85, "pedestrian");
