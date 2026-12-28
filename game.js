@@ -149,46 +149,65 @@ activeCar.position.set(0, 0, 0);
 
 // ЗАГРУЗКА НАСТОЯЩЕЙ МОДЕЛИ PRIORА
 function loadPriora() {
-  loader.load(
-    new URL("./priora-v3.glb", import.meta.url).href,
-    (gltf) => {
-      const model = gltf.scene;
+  showToast("ЗАГРУЖАЕМ 3D PRIORA...");
 
-      model.updateMatrixWorld(true);
-      const bounds = new THREE.Box3().setFromObject(model);
-      const size = bounds.getSize(new THREE.Vector3());
-      const center = bounds.getCenter(new THREE.Vector3());
+  const urls = [
+    "https://raw.githubusercontent.com/magomadovhalid6-art/drive-city-online/main/priora-v3.glb",
+    new URL("./priora-v3.glb", import.meta.url).href
+  ];
 
-      const largest = Math.max(size.x, size.z);
-      if (!largest) return;
-
-      // Подгоняем модель под размер автомобиля в игре
-      const scale = 4.5 / largest;
-      model.scale.setScalar(scale);
-
-      model.position.x = -center.x * scale;
-      model.position.z = -center.z * scale;
-      model.position.y = -bounds.min.y * scale;
-
-      model.traverse((child) => {
-        if (child.isMesh) {
-          child.castShadow = true;
-          child.receiveShadow = true;
-        }
-      });
-
-      activeCar.remove(placeholder);
-      activeCar.add(model);
-
-      console.log("Модель Priora загружена!");
-      showToast("ЧЁРНАЯ PRIORA ЗАГРУЖЕНА");
-    },
-    undefined,
-    (error) => {
-      console.error("Ошибка загрузки priora.glb:", error);
-      showToast("НЕ УДАЛОСЬ ЗАГРУЗИТЬ PRIORA.GLB");
+  const tryLoad = (index) => {
+    if (index >= urls.length) {
+      console.error("Не удалось загрузить 3D Priora ни с одного адреса.");
+      showToast("ОШИБКА ЗАГРУЗКИ 3D PRIORA");
+      return;
     }
-  );
+
+    loader.load(
+      urls[index],
+      (gltf) => {
+        const model = gltf.scene;
+        model.updateMatrixWorld(true);
+
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        const largest = Math.max(size.x, size.z);
+
+        if (!largest || !Number.isFinite(largest)) {
+          console.error("3D Priora: неверные размеры модели.");
+          showToast("ОШИБКА РАЗМЕРА 3D МОДЕЛИ");
+          return;
+        }
+
+        const scale = 4.5 / largest;
+        model.scale.setScalar(scale);
+        model.position.x = -center.x * scale;
+        model.position.z = -center.z * scale;
+        model.position.y = -bounds.min.y * scale;
+
+        model.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
+        });
+
+        activeCar.remove(placeholder);
+        activeCar.add(model);
+
+        console.log("3D Priora загружена:", urls[index]);
+        showToast("3D PRIORA ЗАГРУЖЕНА!");
+      },
+      undefined,
+      (error) => {
+        console.error("Ошибка загрузки 3D Priora:", urls[index], error);
+        tryLoad(index + 1);
+      }
+    );
+  };
+
+  tryLoad(0);
 }
 
 // ТРАФИК
