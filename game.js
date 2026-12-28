@@ -1,6 +1,7 @@
 
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
+import { DRACOLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/DRACOLoader.js";
 
 // DRIVE CITY ONLINE
 const mount = document.getElementById("game");
@@ -28,7 +29,10 @@ scene.add(sun);
 const clock = new THREE.Clock();
 const colliders = [];
 const traffic = [];
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
 const loader = new GLTFLoader();
+loader.setDRACOLoader(dracoLoader);
 
 const roadMat = new THREE.MeshStandardMaterial({ color: 0x30343a });
 const grassMat = new THREE.MeshStandardMaterial({ color: 0x55764c });
