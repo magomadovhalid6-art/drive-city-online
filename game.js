@@ -219,7 +219,7 @@ function addDistrictBuilding(x, z, w, d, h, color) {
   const balconyFloorGeo = new THREE.BoxGeometry(2.25, 0.16, 0.72);
   const balconyRailGeo = new THREE.BoxGeometry(2.25, 0.12, 0.08);
   const balconyMat = new THREE.MeshStandardMaterial({ color: 0x777f82, metalness: 0.35, roughness: 0.55 });
-  const balconyCount = Math.max(1, Math.floor(rows / 2)) * Math.max(1, Math.floor(cols / 2));
+  const balconyCount = Math.max(1, Math.floor(rows / 2)) * Math.max(1, Math.ceil(cols / 2));
   const balconyFloors = new THREE.InstancedMesh(balconyFloorGeo, balconyMat, balconyCount);
   const balconyRails = new THREE.InstancedMesh(balconyRailGeo, balconyMat, balconyCount);
   let bi = 0;
