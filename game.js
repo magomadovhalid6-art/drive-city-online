@@ -768,12 +768,7 @@ function updateHUD() {
 // Камера всегда от третьего лица.
 const cameraMode = 1;
 
-const lightsBtn = document.getElementById("lightsBtn");
-if (lightsBtn) {
-  lightsBtn.addEventListener("click", () => {
-    showToast("ФАРЫ");
-  });
-}
+// Фары управляются переключателем ниже, после создания световых приборов.
 
 
 // ВЫБОР КАРТЫ — карточки меню меняют активный город и окружение.
@@ -911,12 +906,12 @@ for (const x of [-0.62, 0.62]) {
 headlightRig.visible = false;
 activeCar.add(headlightRig);
 let headlightsOn = false;
-const lightsBtn = document.getElementById("lightsBtn");
-if (lightsBtn) {
-  lightsBtn.addEventListener("click", () => {
+const lightsControlBtn = document.getElementById("lightsBtn");
+if (lightsControlBtn) {
+  lightsControlBtn.addEventListener("click", () => {
     headlightsOn = !headlightsOn;
     headlightRig.visible = headlightsOn;
-    lightsBtn.classList.toggle("active", headlightsOn);
+    lightsControlBtn.classList.toggle("active", headlightsOn);
     showToast(headlightsOn ? "ФАРЫ ВКЛЮЧЕНЫ" : "ФАРЫ ВЫКЛЮЧЕНЫ");
   });
 }
