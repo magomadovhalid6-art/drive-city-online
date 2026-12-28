@@ -339,7 +339,7 @@ for (const side of [-1, 1]) {
 for (const axis of [-1100, -900, -700, -500, 500, 700, 900, 1100]) {
   cityRoad(axis, 0, 12, 2300);
   cityRoad(0, axis, 2300, 12);
-  for (let mark = -1120; mark <= 1120; mark += 18) {
+  for (let mark = -1050; mark <= 1050; mark += 140) {
     box(0.18, 0.035, 6, asphaltLineMat, axis, 0.105, mark);
     box(6, 0.035, 0.18, asphaltLineMat, mark, 0.105, axis);
   }
