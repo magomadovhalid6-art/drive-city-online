@@ -152,32 +152,112 @@ function addCityTree(x, z, scale = 1) {
 }
 
 function addDistrictBuilding(x, z, w, d, h, color) {
-  const wall = new THREE.MeshStandardMaterial({ color, roughness: 0.88 });
   const building = new THREE.Group();
+  const wall = new THREE.MeshStandardMaterial({ color, roughness: 0.86 });
+  const trim = new THREE.MeshStandardMaterial({ color: 0x777a7b, roughness: 0.72 });
+  const darkGlass = new THREE.MeshStandardMaterial({
+    color: 0x142a38, metalness: 0.42, roughness: 0.2
+  });
   const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wall);
   body.position.y = h / 2;
   body.castShadow = true;
   body.receiveShadow = true;
   building.add(body);
 
-  const roof = new THREE.Mesh(
-    new THREE.BoxGeometry(w + 0.5, 0.45, d + 0.5),
-    new THREE.MeshStandardMaterial({ color: 0x55565a, roughness: 0.9 })
-  );
-  roof.position.y = h + 0.22;
+  // Крыша с парапетом и техническими блоками.
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.38, d + 0.8), trim);
+  roof.position.y = h + 0.19;
   building.add(roof);
+  const parapet = new THREE.MeshStandardMaterial({ color: 0x9b9b94, roughness: 0.9 });
+  const parapetH = 0.8;
+  for (const sx of [-1, 1]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.22, parapetH, d + 0.7), parapet);
+    rail.position.set(sx * (w / 2 - 0.1), h + 0.72, 0);
+    building.add(rail);
+  }
+  for (const sz of [-1, 1]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(w, parapetH, 0.22), parapet);
+    rail.position.set(0, h + 0.72, sz * (d / 2 - 0.1));
+    building.add(rail);
+  }
+  const hvacMat = new THREE.MeshStandardMaterial({ color: 0x62696b, metalness: 0.35, roughness: 0.7 });
+  for (let i = 0; i < 2; i++) {
+    const unit = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.1, 1.7), hvacMat);
+    unit.position.set(-w * 0.22 + i * w * 0.44, h + 0.85, 0);
+    building.add(unit);
+  }
 
-  const rows = Math.max(2, Math.floor(h / 4.2));
-  const cols = Math.max(2, Math.floor(w / 4.2));
-  const windowGeo = new THREE.BoxGeometry(1.35, 1.55, 0.09);
-  const frontZ = -d / 2 - 0.055;
+  const rows = Math.max(2, Math.floor((h - 3) / 4.1));
+  const cols = Math.max(2, Math.floor(w / 4.1));
+  const windowGeo = new THREE.BoxGeometry(1.45, 1.65, 0.14);
+  const frontZ = -d / 2 - 0.09;
+  const frontWindows = new THREE.InstancedMesh(windowGeo, windowMat, rows * cols);
+  const sideWindows = new THREE.InstancedMesh(windowGeo, windowMat, rows * 2);
+  const dummy = new THREE.Object3D();
+  let wi = 0;
   for (let row = 0; row < rows; row++) {
+    const wy = 3.0 + row * 4.0;
     for (let col = 0; col < cols; col++) {
-      const win = new THREE.Mesh(windowGeo, windowMat);
-      win.position.set(-w / 2 + (col + 0.8) * w / (cols + 0.5), 2.5 + row * 4, frontZ);
-      building.add(win);
+      const wx = -w / 2 + (col + 0.8) * w / (cols + 0.5);
+      dummy.position.set(wx, wy, frontZ);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      frontWindows.setMatrixAt(wi++, dummy.matrix);
+    }
+    for (const side of [-1, 1]) {
+      dummy.position.set(side * (w / 2 + 0.09), wy, 0);
+      dummy.rotation.set(0, side < 0 ? -Math.PI / 2 : Math.PI / 2, 0);
+      dummy.updateMatrix();
+      sideWindows.setMatrixAt(row * 2 + (side > 0 ? 1 : 0), dummy.matrix);
     }
   }
+  frontWindows.instanceMatrix.needsUpdate = true;
+  sideWindows.instanceMatrix.needsUpdate = true;
+  building.add(frontWindows, sideWindows);
+
+  // Балконы на жилых этажах — отдельные плиты и тонкие ограждения.
+  const balconyFloorGeo = new THREE.BoxGeometry(2.25, 0.16, 0.72);
+  const balconyRailGeo = new THREE.BoxGeometry(2.25, 0.12, 0.08);
+  const balconyMat = new THREE.MeshStandardMaterial({ color: 0x777f82, metalness: 0.35, roughness: 0.55 });
+  const balconyCount = Math.max(1, Math.floor(rows / 2)) * Math.max(1, Math.floor(cols / 2));
+  const balconyFloors = new THREE.InstancedMesh(balconyFloorGeo, balconyMat, balconyCount);
+  const balconyRails = new THREE.InstancedMesh(balconyRailGeo, balconyMat, balconyCount);
+  let bi = 0;
+  for (let row = 1; row < rows; row += 2) {
+    for (let col = 0; col < cols; col += 2) {
+      const bx = -w / 2 + (col + 0.8) * w / (cols + 0.5);
+      const by = 3.0 + row * 4.0 - 0.95;
+      dummy.position.set(bx, by, frontZ - 0.38);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      balconyFloors.setMatrixAt(bi, dummy.matrix);
+      dummy.position.set(bx, by + 0.42, frontZ - 0.72);
+      dummy.updateMatrix();
+      balconyRails.setMatrixAt(bi, dummy.matrix);
+      bi++;
+    }
+  }
+  balconyFloors.count = bi;
+  balconyRails.count = bi;
+  balconyFloors.instanceMatrix.needsUpdate = true;
+  balconyRails.instanceMatrix.needsUpdate = true;
+  building.add(balconyFloors, balconyRails);
+
+  // Витрины и козырёк первого этажа.
+  const storefront = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, 2.65, 0.16), darkGlass);
+  storefront.position.set(0, 1.65, frontZ - 0.02);
+  building.add(storefront);
+  const signMat = new THREE.MeshStandardMaterial({
+    color: [0x315d72, 0x6d4932, 0x435c42, 0x594b70][Math.floor(Math.random() * 4)],
+    emissive: 0x111820, roughness: 0.65
+  });
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(w * 0.78, 0.48, 0.22), signMat);
+  sign.position.set(0, 3.25, frontZ - 0.08);
+  building.add(sign);
+  const awning = new THREE.Mesh(new THREE.BoxGeometry(w * 0.84, 0.16, 1.0), trim);
+  awning.position.set(0, 2.95, frontZ - 0.48);
+  building.add(awning);
+
   building.position.set(x, 0, z);
   scene.add(building);
   addCollider(x, z, w / 2 + 1.2, d / 2 + 1.2);
