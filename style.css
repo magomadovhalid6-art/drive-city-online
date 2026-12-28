@@ -819,3 +819,139 @@ html, body {
     height: 100dvh;
   }
 }
+
+
+/* iPHONE SAFARI: safe areas, touch controls and landscape gameplay */
+html {
+  min-height: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100%;
+  min-height: 100dvh;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button {
+  -webkit-appearance: none;
+  appearance: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+#game {
+  height: 100vh;
+  height: 100dvh;
+  padding: 0;
+}
+
+.start-screen {
+  padding-top: max(18px, env(safe-area-inset-top));
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
+}
+
+.start-card {
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.choice {
+  touch-action: manipulation;
+  min-height: 98px;
+}
+
+.choice.locked {
+  border-style: dashed;
+  background: linear-gradient(145deg, #ffffff0a, #c8f16908);
+}
+
+.choice.locked small {
+  color: #ffd879;
+}
+
+.control-btn,
+.pedal,
+.icon-btn,
+.primary-btn,
+.choice {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+
+.controls {
+  padding-left: max(14px, env(safe-area-inset-left));
+  padding-right: max(14px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.control-btn,
+.pedal {
+  min-width: 52px;
+  min-height: 52px;
+}
+
+#dc-exit {
+  bottom: max(112px, calc(env(safe-area-inset-bottom) + 96px));
+  right: max(14px, env(safe-area-inset-right));
+}
+
+/* The driving scene is designed for landscape; menu remains usable in portrait. */
+@media (orientation: portrait) {
+  body.game-active::after {
+    content: "ПОВЕРНИТЕ IPHONE ГОРИЗОНТАЛЬНО";
+    position: fixed;
+    z-index: 9999;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+    background: rgba(8, 14, 19, .96);
+    color: #c8f169;
+    text-align: center;
+    font: 800 20px/1.4 Manrope, system-ui, sans-serif;
+    letter-spacing: 1px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .topbar {
+    height: 42px;
+    padding-top: max(4px, env(safe-area-inset-top));
+  }
+
+  .left-panel {
+    top: 52px;
+    left: max(10px, env(safe-area-inset-left));
+    transform: scale(.78);
+    transform-origin: top left;
+  }
+
+  .right-stack {
+    top: 52px;
+    right: max(10px, env(safe-area-inset-right));
+    transform: scale(.78);
+    transform-origin: top right;
+  }
+
+  .controls {
+    bottom: max(7px, env(safe-area-inset-bottom));
+  }
+
+  .control-btn {
+    width: 50px;
+    height: 50px;
+  }
+
+  .pedal {
+    width: 58px;
+    height: 58px;
+  }
+}
