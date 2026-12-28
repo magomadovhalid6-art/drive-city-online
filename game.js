@@ -1013,6 +1013,7 @@ if (playBtn) {
     started = true;
     startEngineAudio();
     document.getElementById("startScreen").style.display = "none";
+    document.querySelectorAll(".topbar,.left-panel,.right-panel,.bottom-controls").forEach((el) => el.classList.add("game-hud-visible"));
     document.body.classList.add("game-active");
     const driverName = document.getElementById("playerName");
     const playerHudName = document.getElementById("playerHudName");
