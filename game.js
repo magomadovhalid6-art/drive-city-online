@@ -35,6 +35,74 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 scene.add(sun);
 
+// ВРЕМЯ СУТОК И ГРАФИКА
+let timeMode = "day";
+let graphicsQuality = "high";
+function setTimeMode(mode) {
+  timeMode = mode === "night" ? "night" : "day";
+  const night = timeMode === "night";
+  scene.background.setHex(night ? 0x07111f : 0x9bbbd0);
+  scene.fog.color.setHex(night ? 0x101b2c : 0x9bbbd0);
+  hemiLight.intensity = night ? 0.48 : 2;
+  sun.color.setHex(night ? 0x9bbcff : 0xfff0d8);
+  sun.intensity = night ? 0.28 : 3;
+  renderer.toneMappingExposure = night ? 0.82 : 1.12;
+  document.querySelectorAll("[data-time]").forEach((button) => {
+    button.classList.toggle("selected", button.dataset.time === timeMode);
+  });
+  showToast(night ? "НОЧЬ В ГОРОДЕ" : "ДЕНЬ В ГОРОДЕ");
+}
+function setGraphicsQuality(level) {
+  graphicsQuality = ["low", "medium", "high"].includes(level) ? level : "medium";
+  const limits = { low: 1, medium: 1.35, high: 1.8 };
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, limits[graphicsQuality]));
+  renderer.shadowMap.enabled = graphicsQuality !== "low";
+  sun.shadow.mapSize.set(graphicsQuality === "high" ? 2048 : 1024, graphicsQuality === "high" ? 2048 : 1024);
+  sun.shadow.needsUpdate = true;
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.querySelectorAll("[data-quality]").forEach((button) => {
+    button.classList.toggle("selected", button.dataset.quality === graphicsQuality);
+  });
+  showToast("ГРАФИКА: " + (graphicsQuality === "high" ? "ВЫСОКАЯ" : graphicsQuality === "medium" ? "СРЕДНЯЯ" : "НИЗКАЯ"));
+}
+document.querySelectorAll("[data-time]").forEach((button) => button.addEventListener("click", () => setTimeMode(button.dataset.time)));
+document.querySelectorAll("[data-quality]").forEach((button) => button.addEventListener("click", () => setGraphicsQuality(button.dataset.quality)));
+
+// ЗВУК ДВИГАТЕЛЯ: запускается только после нажатия пользователя (ограничение iOS).
+let audioContext = null;
+let engineOscillator = null;
+let engineGain = null;
+let soundEnabled = true;
+function startEngineAudio() {
+  if (!soundEnabled || engineOscillator) return;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  try {
+    audioContext = new AudioContextClass();
+    engineOscillator = audioContext.createOscillator();
+    engineGain = audioContext.createGain();
+    const filter = audioContext.createBiquadFilter();
+    engineOscillator.type = "sawtooth";
+    engineOscillator.frequency.value = 58;
+    filter.type = "lowpass";
+    filter.frequency.value = 380;
+    engineGain.gain.value = 0.018;
+    engineOscillator.connect(filter);
+    filter.connect(engineGain);
+    engineGain.connect(audioContext.destination);
+    engineOscillator.start();
+  } catch (error) {
+    console.warn("Звук двигателя недоступен:", error);
+  }
+}
+const soundToggle = document.getElementById("soundToggle");
+if (soundToggle) soundToggle.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  if (soundEnabled) startEngineAudio();
+  if (engineGain && audioContext) engineGain.gain.setTargetAtTime(soundEnabled ? 0.018 : 0, audioContext.currentTime, 0.08);
+  soundToggle.textContent = soundEnabled ? "ЗВУК: ВКЛ" : "ЗВУК: ВЫКЛ";
+});
+
 const clock = new THREE.Clock();
 const colliders = [];
 const traffic = [];
@@ -943,6 +1011,7 @@ if (playBtn) {
   playBtn.addEventListener("click", () => {
     if (selectedMode === "online") { showToast("ОНЛАЙН ПОЯВИТСЯ ПОСЛЕ ПОДКЛЮЧЕНИЯ СЕРВЕРА"); return; }
     started = true;
+    startEngineAudio();
     document.getElementById("startScreen").style.display = "none";
     document.body.classList.add("game-active");
     const driverName = document.getElementById("playerName");
@@ -1233,6 +1302,10 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.04);
 
   if (started) {
+    if (engineOscillator && audioContext && engineGain) {
+      engineOscillator.frequency.setTargetAtTime(54 + Math.abs(speed) * 4.1, audioContext.currentTime, 0.06);
+      engineGain.gain.setTargetAtTime(soundEnabled ? 0.012 + Math.min(Math.abs(speed) / 32, 1) * 0.018 : 0, audioContext.currentTime, 0.08);
+    }
     updateWeather(dt);
     if (keys.gas && gearMode === "D") speed = Math.min(speed + 12 * dt, 32);
     else if (keys.gas && gearMode === "R") speed = Math.max(speed - 7 * dt, -8);
