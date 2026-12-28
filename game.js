@@ -449,52 +449,49 @@ function showToast(message) {
   setTimeout(() => toast.style.display = "none", 2500);
 }
 
-// ДОБАВЛЯЕМ ВЫБОР МАШИН В МЕНЮ
-const startCard = document.querySelector(".start-card");
+// ГАРАЖ: ВЫБОР И ПОКУПКА АВТОМОБИЛЕЙ
+const carChoices = document.getElementById("carChoices");
 
-if (startCard) {
-  const garage = document.createElement("div");
-  garage.style.cssText =
-    "display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:12px 0;color:white";
+function updateGarageUI() {
+  if (!carChoices) return;
+  carChoices.querySelectorAll("[data-car]").forEach((button) => {
+    const model = button.dataset.car;
+    const isOwned = owned.includes(model);
+    const isSelected = selectedCar === model;
+    const price = prices[model] || 0;
+    const name = model === "priora" ? "ПРИОРА" : model === "bmw" ? "BMW" : "MERCEDES";
+    const small = button.querySelector("small");
+    if (small) small.textContent = isOwned ? (isSelected ? "ВЫБРАНА" : "В ГАРАЖЕ") : "$" + price.toLocaleString("ru-RU");
+    button.classList.toggle("selected", isSelected);
+    button.classList.toggle("locked", !isOwned);
+    button.setAttribute("aria-label", name + (isOwned ? (isSelected ? ", выбрана" : ", в гараже") : ", купить за " + price));
+  });
+}
 
-  garage.innerHTML = `
-    <button data-car="priora">🖤 PRIORA · FREE</button>
-    <button data-car="bmw">BMW · $25 000</button>
-    <button data-car="mercedes">MERCEDES · $35 000</button>
-  `;
-
-  const play = document.getElementById("playBtn");
-  startCard.insertBefore(garage, play);
-
-  garage.querySelectorAll("button").forEach((button) => {
-    button.style.cssText =
-      "padding:10px;border-radius:9px;border:1px solid #777;background:#18242e;color:white;font-weight:bold";
-
+if (carChoices) {
+  carChoices.querySelectorAll("[data-car]").forEach((button) => {
     button.addEventListener("click", () => {
       const model = button.dataset.car;
-      const price = prices[model];
-
+      const price = prices[model] || 0;
       if (!owned.includes(model)) {
         if (money < price) {
-          showToast("НЕ ХВАТАЕТ ДЕНЕГ!");
+          showToast("НЕ ХВАТАЕТ ДЕНЕГ ДЛЯ ПОКУПКИ");
           return;
         }
-
         money -= price;
         owned.push(model);
         saveProgress();
+        showToast("ПОКУПКА УСПЕШНА: " + model.toUpperCase());
+      } else {
+        showToast("ВЫБРАНА: " + model.toUpperCase());
       }
-
       selectedCar = model;
-      garage.querySelectorAll("button").forEach((b) => {
-        b.style.borderColor = "#777";
-      });
-      button.style.borderColor = "#39df91";
+      updateGarageUI();
       updateHUD();
-      showToast("ВЫБРАНА: " + model.toUpperCase());
     });
   });
 }
+updateGarageUI();
 
 // УПРАВЛЕНИЕ
 const keys = {
@@ -544,8 +541,11 @@ if (playBtn) {
   playBtn.addEventListener("click", () => {
     started = true;
     document.getElementById("startScreen").style.display = "none";
+    document.body.classList.add("game-active");
 
     if (selectedCar === "priora") {
+      activeCar.remove(placeholder);
+      activeCar.add(placeholder);
       loadPriora();
     } else {
       activeCar.remove(placeholder);
