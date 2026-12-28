@@ -955,3 +955,31 @@ button {
     height: 58px;
   }
 }
+
+
+/* FULLSCREEN CONTROL + CORRECT LANDSCAPE CANVAS SIZE */
+#fullscreenBtn {
+  position: fixed;
+  z-index: 100;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  width: 42px;
+  height: 42px;
+  border: 1px solid #ffffff55;
+  border-radius: 10px;
+  background: #101820dd;
+  color: #fff;
+  font-size: 25px;
+  line-height: 1;
+  touch-action: manipulation;
+}
+#game, #game canvas {
+  max-width: 100%;
+  max-height: 100%;
+}
+@media (orientation: landscape) {
+  #game {
+    width: 100vw;
+    height: 100dvh;
+  }
+}
