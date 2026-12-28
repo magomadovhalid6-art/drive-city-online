@@ -591,17 +591,52 @@ if (lightsBtn) {
   });
 }
 
-// РАЗМЕР ЭКРАНА
+// РАЗМЕР ЭКРАНА: iPhone Safari + поворот устройства
 function resize() {
-  const w = mount.clientWidth || innerWidth;
-  const h = mount.clientHeight || innerHeight;
+  const rect = mount.getBoundingClientRect();
+  const w = Math.max(1, Math.round(rect.width || window.innerWidth));
+  const h = Math.max(1, Math.round(rect.height || window.innerHeight));
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
+  renderer.setSize(w, h, false);
 }
-
-window.addEventListener("resize", resize);
+window.addEventListener("resize", resize, { passive: true });
+window.addEventListener("orientationchange", () => {
+  setTimeout(resize, 120);
+  setTimeout(resize, 450);
+});
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", resize, { passive: true });
+}
+if ("ResizeObserver" in window) {
+  new ResizeObserver(resize).observe(mount);
+}
 resize();
+
+// ПОЛНЫЙ ЭКРАН (поддержка зависит от браузера iPhone)
+const fullscreenBtn = document.createElement("button");
+fullscreenBtn.id = "fullscreenBtn";
+fullscreenBtn.type = "button";
+fullscreenBtn.textContent = "⛶";
+fullscreenBtn.setAttribute("aria-label", "Полный экран");
+fullscreenBtn.addEventListener("click", async () => {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else if (document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+      if (screen.orientation && screen.orientation.lock) {
+        try { await screen.orientation.lock("landscape"); } catch (_) {}
+      }
+    } else {
+      showToast("Для полного экрана: Safari → Поделиться → На экран Домой");
+    }
+  } catch (_) {
+    showToast("В Safari добавьте игру на экран Домой для полного экрана");
+  }
+});
+document.body.appendChild(fullscreenBtn);
+
 
 // ИГРОВОЙ ЦИКЛ
 function animate() {
