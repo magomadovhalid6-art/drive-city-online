@@ -562,6 +562,7 @@ function loadPriora() {
 
         activeCar.remove(placeholder);
         activeCar.add(modelPivot);
+        if (selectedPaint !== null) applyBodyPaint(selectedPaint);
         // Интерьер не используется: камера всегда снаружи автомобиля.
 
         console.log("3D Priora загружена и выровнена:", urls[index]);
@@ -634,6 +635,14 @@ function prepareCityModel(source, targetHeight, fitAxis = "y") {
     if (node.isMesh) {
       node.castShadow = true;
       node.receiveShadow = true;
+      const materials = Array.isArray(node.material) ? node.material : [node.material];
+      for (const material of materials) {
+        if (!material) continue;
+        for (const key of ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap"]) {
+          const texture = material[key];
+          if (texture) texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+        }
+      }
     }
   });
   return model;
@@ -896,7 +905,9 @@ modeButtons.forEach((button) => button.addEventListener("click", () => {
   else if (selectedMode === "tuning") showToast("ТЮНИНГ: ВЫБЕРИ ЦВЕТ КУЗОВА");
   else if (selectedMode === "shop") showToast("АВТОСАЛОН: ВЫБЕРИ МАШИНУ НИЖЕ");
 }));
+let selectedPaint = null;
 function applyBodyPaint(hex) {
+  selectedPaint = hex;
   if (!activeCar) return;
   activeCar.traverse((node) => {
     if (!node.isMesh) return;
