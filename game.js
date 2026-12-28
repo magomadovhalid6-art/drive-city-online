@@ -525,7 +525,7 @@ function loadPriora() {
 
         activeCar.remove(placeholder);
         activeCar.add(modelPivot);
-        addPrioraInterior();
+        // Интерьер не используется: камера всегда снаружи автомобиля.
 
         console.log("3D Priora загружена и выровнена:", urls[index]);
         showToast("3D PRIORA ЗАГРУЖЕНА!");
@@ -694,42 +694,9 @@ function bindButton(id, key) {
 }
 bindButton("gasBtn", "gas");
 bindButton("brakeBtn", "brake");
+bindButton("leftBtn", "left");
+bindButton("rightBtn", "right");
 
-const steeringWheel = document.getElementById("steeringWheel");
-let steeringInput = 0;
-let wheelLastPointerAngle = 0;
-if (steeringWheel) {
-  steeringWheel.style.touchAction = "none";
-  const pointerAngle = (e) => {
-    const rect = steeringWheel.getBoundingClientRect();
-    return Math.atan2(
-      e.clientY - (rect.top + rect.height / 2),
-      e.clientX - (rect.left + rect.width / 2)
-    );
-  };
-  steeringWheel.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    steeringPointer = e.pointerId;
-    wheelLastPointerAngle = pointerAngle(e);
-    steeringWheel.setPointerCapture(e.pointerId);
-  });
-  steeringWheel.addEventListener("pointermove", (e) => {
-    if (steeringPointer !== e.pointerId) return;
-    e.preventDefault();
-    const nextAngle = pointerAngle(e);
-    let delta = nextAngle - wheelLastPointerAngle;
-    while (delta > Math.PI) delta -= Math.PI * 2;
-    while (delta < -Math.PI) delta += Math.PI * 2;
-    wheelLastPointerAngle = nextAngle;
-    steeringAngle = THREE.MathUtils.clamp(steeringAngle + delta * 82, -145, 145);
-    steeringInput = THREE.MathUtils.clamp(steeringAngle / 145, -1, 1);
-    steeringWheel.style.setProperty("--wheel-angle", steeringAngle + "deg");
-  });
-  const releaseWheel = () => { steeringPointer = null; };
-  steeringWheel.addEventListener("pointerup", releaseWheel);
-  steeringWheel.addEventListener("pointercancel", releaseWheel);
-  steeringWheel.addEventListener("lostpointercapture", releaseWheel);
-}
 const gearButtons = document.querySelectorAll("[data-gear]");
 gearButtons.forEach((button) => button.addEventListener("click", () => {
   gearMode = button.dataset.gear;
@@ -796,22 +763,8 @@ function updateHUD() {
   balance.textContent = "💰 $" + money;
 }
 
-// ПЕРЕКЛЮЧЕНИЕ КАМЕРЫ: 1P — В САЛОНЕ, 3P — СЗАДИ АВТОМОБИЛЯ
-let cameraMode = 0;
-const cameraBtn = document.getElementById("cameraBtn");
-function updateCameraButton() {
-  if (!cameraBtn) return;
-  cameraBtn.textContent = cameraMode === 0 ? "1P" : "3P";
-  cameraBtn.setAttribute("aria-label", cameraMode === 0 ? "Камера из салона автомобиля" : "Камера от третьего лица");
-}
-if (cameraBtn) {
-  cameraBtn.addEventListener("click", () => {
-    cameraMode = cameraMode === 0 ? 1 : 0;
-    updateCameraButton();
-    showToast(cameraMode === 0 ? "КАМЕРА: В САЛОНЕ" : "КАМЕРА: 3-Е ЛИЦО");
-  });
-}
-updateCameraButton();
+// Камера всегда от третьего лица.
+const cameraMode = 1;
 
 const lightsBtn = document.getElementById("lightsBtn");
 if (lightsBtn) {
@@ -905,34 +858,17 @@ function animate() {
       }
     }
 
-    if (cameraMode === 0) {
-      // 1P: камера внутри салона, на уровне глаз водителя.
-      const eyeX = -0.42;
-      const eyeY = 1.48;
-      const eyeZ = -0.48;
-      camera.position.set(
-        activeCar.position.x + Math.cos(heading) * eyeX + Math.sin(heading) * eyeZ,
-        eyeY,
-        activeCar.position.z - Math.sin(heading) * eyeX + Math.cos(heading) * eyeZ
-      );
-      camera.lookAt(
-        camera.position.x + Math.sin(heading) * 30,
-        eyeY - 0.12,
-        camera.position.z + Math.cos(heading) * 30
-      );
-    } else {
-      // 3P: классическая камера преследования за автомобилем.
-      camera.position.set(
-        activeCar.position.x - Math.sin(heading) * 9,
-        4.8,
-        activeCar.position.z - Math.cos(heading) * 9
-      );
-      camera.lookAt(
-        activeCar.position.x + Math.sin(heading) * 1.8,
-        1.1,
-        activeCar.position.z + Math.cos(heading) * 1.8
-      );
-    }
+    // Постоянный вид снаружи — камера следует за автомобилем.
+    camera.position.set(
+      activeCar.position.x - Math.sin(heading) * 9,
+      4.8,
+      activeCar.position.z - Math.cos(heading) * 9
+    );
+    camera.lookAt(
+      activeCar.position.x + Math.sin(heading) * 1.8,
+      1.1,
+      activeCar.position.z + Math.cos(heading) * 1.8
+    );
 
     updateHUD();
   } else {
