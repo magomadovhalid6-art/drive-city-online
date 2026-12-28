@@ -846,11 +846,26 @@ if (carChoices) {
 }
 updateGarageUI();
 
+const sellCarBtn = document.getElementById("sellCarBtn");
+if (sellCarBtn) sellCarBtn.addEventListener("click", () => {
+  if (selectedCar === "priora") { showToast("ОСНОВНУЮ ПРИОРУ ПРОДАТЬ НЕЛЬЗЯ"); return; }
+  if (!owned.includes(selectedCar)) { showToast("ЭТА МАШИНА НЕ ПРИОБРЕТЕНА"); return; }
+  const refund = Math.floor((prices[selectedCar] || 0) * 0.7);
+  money += refund;
+  owned = owned.filter((item) => item !== selectedCar);
+  selectedCar = "priora";
+  saveProgress(); updateGarageUI(); updateHUD();
+  showToast("АВТОМОБИЛЬ ПРОДАН: +$" + refund);
+});
+
 // УПРАВЛЕНИЕ: РУЛЬ, ПЕДАЛИ И МЕХАНИЧЕСКИЙ СЕЛЕКТОР D/R/N
-const keys = { gas: false, brake: false, left: false, right: false };
+const keys = { gas: false, brake: false, handbrake: false, left: false, right: false };
 let speed = 0;
 let heading = 0;
 let gearMode = "D";
+let cameraMode = "third";
+let carCondition = 100;
+let lastImpactAt = 0;
 
 function bindButton(id, key) {
   const el = document.getElementById(id);
@@ -865,6 +880,7 @@ function bindButton(id, key) {
 }
 bindButton("gasBtn", "gas");
 bindButton("brakeBtn", "brake");
+bindButton("handbrakeBtn", "handbrake");
 bindButton("leftBtn", "left");
 bindButton("rightBtn", "right");
 
@@ -1177,6 +1193,13 @@ function updateWeather(dt) {
   weatherPoints.position.set(activeCar.position.x, 0, activeCar.position.z);
   weatherPoints.geometry.attributes.position.needsUpdate = true;
 }
+const cameraBtn = document.getElementById("cameraBtn");
+if (cameraBtn) cameraBtn.addEventListener("click", () => {
+  cameraMode = cameraMode === "third" ? "first" : "third";
+  cameraBtn.textContent = cameraMode === "first" ? "1-Е ЛИЦО" : "3-Е ЛИЦО";
+  showToast(cameraMode === "first" ? "КАМЕРА ИЗ САЛОНА" : "КАМЕРА СНАРУЖИ");
+});
+
 const weatherBtn = document.getElementById("weatherBtn");
 if (weatherBtn) weatherBtn.addEventListener("click", () => {
   setWeather(weatherMode === "sun" ? "rain" : weatherMode === "rain" ? "snow" : "sun");
@@ -1214,8 +1237,8 @@ function animate() {
     updateWeather(dt);
     if (keys.gas && gearMode === "D") speed = Math.min(speed + 12 * dt, 32);
     else if (keys.gas && gearMode === "R") speed = Math.max(speed - 7 * dt, -8);
-    else if (keys.brake) speed = Math.abs(speed) > 0.8 ? speed - Math.sign(speed) * 22 * dt : 0;
-    else speed *= 0.985;
+    else if (keys.brake) speed = Math.abs(speed) > 0.8 ? speed - Math.sign(speed) * 25 * dt : 0;
+    else speed *= keys.handbrake ? 0.90 : 0.988;
 
     const steeringPower = Math.min(Math.abs(speed) / 7, 1);
     // +Z — направление вперёд; отрицательный heading уводит автомобиль влево.
@@ -1245,7 +1268,15 @@ function animate() {
         showToast("ЗАРАБОТАНО: $" + earned);
       }
     } else {
-      speed = 0;
+      const now = performance.now();
+      if (Math.abs(speed) > 2 && now - lastImpactAt > 900) {
+        carCondition = Math.max(0, carCondition - Math.max(1, Math.round(Math.abs(speed) * 0.22)));
+        lastImpactAt = now;
+        showToast("СТОЛКНОВЕНИЕ! СОСТОЯНИЕ " + carCondition + "%");
+        const conditionEl = document.getElementById("carCondition");
+        if (conditionEl) { conditionEl.textContent = carCondition + "%"; conditionEl.style.color = carCondition < 35 ? "#ff6868" : "#c8f169"; }
+      }
+      speed = -speed * 0.16;
     }
 
     // Встречный поток едет по соседней полосе в обратную сторону.
@@ -1260,17 +1291,19 @@ function animate() {
       }
     }
 
-    // Постоянный вид снаружи — камера следует за автомобилем.
+    // Переключаемые камеры: вид сзади и из салона.
+    const cameraDistance = cameraMode === "first" ? 0.22 : 9;
+    const cameraHeight = cameraMode === "first" ? 1.48 : 4.8;
     const desiredCamera = new THREE.Vector3(
-      activeCar.position.x - Math.sin(heading) * 9,
-      4.8,
-      activeCar.position.z - Math.cos(heading) * 9
+      activeCar.position.x - Math.sin(heading) * cameraDistance,
+      cameraHeight,
+      activeCar.position.z - Math.cos(heading) * cameraDistance
     );
-    camera.position.lerp(desiredCamera, 1 - Math.exp(-dt * 5.5));
+    camera.position.lerp(desiredCamera, 1 - Math.exp(-dt * 7));
     const cameraFocus = new THREE.Vector3(
-      activeCar.position.x + Math.sin(heading) * 1.8,
-      1.1,
-      activeCar.position.z + Math.cos(heading) * 1.8
+      activeCar.position.x + Math.sin(heading) * (cameraMode === "first" ? 7 : 1.8),
+      cameraMode === "first" ? 1.45 : 1.1,
+      activeCar.position.z + Math.cos(heading) * (cameraMode === "first" ? 7 : 1.8)
     );
     camera.lookAt(cameraFocus);
 
