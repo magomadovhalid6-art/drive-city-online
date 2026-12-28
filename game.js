@@ -337,7 +337,7 @@ function loadPriora() {
         // У модели Priora продольная ось была повернута примерно на 26.6°.
         // Выравниваем кузов по направлению движения (+Z), не меняя физику машины.
         const modelPivot = new THREE.Group();
-        modelPivot.rotation.y = 0.464 + Math.PI;
+        modelPivot.rotation.y = 0.464;
         modelPivot.add(model);
 
         activeCar.remove(placeholder);
