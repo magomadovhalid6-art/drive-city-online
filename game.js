@@ -434,7 +434,7 @@ function updateCityLife(dt) {
 // END TRAFFIC LIGHTS AND PEDESTRIANS
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.04);
-
+updateCityLife(dt);
   if (started) {
     if (acceleration) speed += 17 * dt;
     else speed -= 5 * dt;
