@@ -65,11 +65,11 @@ function addCollider(x, z, halfX, halfZ) {
 }
 
 // ГОРОД
-box(900, 0.2, 900, grassMat, 0, -0.2, 0);
-box(18, 0.12, 900, roadMat, 0, 0, 0);
+box(2300, 0.2, 2300, grassMat, 0, -0.2, 0);
+box(18, 0.12, 2300, roadMat, 0, 0, 0);
 
 const lineMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
-for (let z = -440; z < 450; z += 12) {
+for (let z = -1140; z < 1150; z += 12) {
   box(0.22, 0.03, 5, lineMat, 0, 0.08, z);
 }
 
@@ -333,6 +333,33 @@ for (const side of [-1, 1]) {
     addStreetLamp(side * 69, z);
     addStreetLamp(side * 167, z + 12);
   }
+}
+
+// МЕГАКАРТА 2300 × 2300 М: внешние районы, магистрали и переулки.
+for (const axis of [-1100, -900, -700, -500, 500, 700, 900, 1100]) {
+  cityRoad(axis, 0, 12, 2300);
+  cityRoad(0, axis, 2300, 12);
+  for (let mark = -1120; mark <= 1120; mark += 18) {
+    box(0.18, 0.035, 6, asphaltLineMat, axis, 0.105, mark);
+    box(6, 0.035, 0.18, asphaltLineMat, mark, 0.105, axis);
+  }
+}
+const alleyMat = new THREE.MeshStandardMaterial({ color: 0x292e33, roughness: 0.96 });
+for (let blockX = -1000; blockX <= 1000; blockX += 200) {
+  for (let blockZ = -1000; blockZ <= 1000; blockZ += 200) {
+    if (Math.abs(blockX) < 450 && Math.abs(blockZ) < 450) continue;
+    box(6, 0.10, 112, alleyMat, blockX + 100, 0.025, blockZ);
+    box(112, 0.10, 6, alleyMat, blockX, 0.025, blockZ + 100);
+    if ((Math.abs(blockX / 200) + Math.abs(blockZ / 200)) % 2 === 0) {
+      const bx = blockX + (blockX >= 0 ? 48 : 152);
+      const bz = blockZ + (blockZ >= 0 ? 48 : 152);
+      const colors = [0xc8bba6, 0xb6c0c0, 0xd0c7b8, 0xaaaeb4];
+      addDistrictBuilding(bx, bz, 25 + Math.random() * 8, 24 + Math.random() * 8, 14 + Math.random() * 22, colors[Math.floor(Math.random() * colors.length)]);
+    }
+  }
+}
+for (const x of [-1050, -850, -650, -450, 450, 650, 850, 1050]) {
+  for (const z of [-1050, -700, -350, 0, 350, 700, 1050]) addStreetLamp(x, z);
 }
 
 // Небольшие площади и скверы между кварталами
@@ -634,8 +661,8 @@ function addAssetCopies(source, positions, targetHeight, kind) {
 }
 async function loadRealisticCityAssets() {
   const sources = {
-    apartment: "https://mint.gg/free-3d-models/download/modern-apartment-building.glb",
-    house: "https://mint.gg/free-3d-models/download/realistic-house.glb",
+    apartment: "https://mint.gg/free-3d-models/download/apartment-tower-block.glb",
+    house: "https://mint.gg/free-3d-models/download/10-marla-house.glb",
     building: "https://mint.gg/free-3d-models/download/realistic-city-building.glb",
     car: "https://mint.gg/free-3d-models/download/black-car.glb",
     person: "https://mint.gg/free-3d-models/download/realistic-person.glb"
@@ -647,6 +674,8 @@ async function loadRealisticCityAssets() {
     else console.warn("Не удалось загрузить один из внешних GLB-ассетов:", result.reason);
   }
   const loadedCount = Object.keys(assets).length;
+  const status = document.getElementById("assetStatus");
+  if (status) status.textContent = "3D-АССЕТЫ: " + loadedCount + "/5";
   showToast(loadedCount === 5 ? "ГОРОДСКИЕ 3D-МОДЕЛИ ЗАГРУЖЕНЫ" : "ЗАГРУЖЕНО 3D-МОДЕЛЕЙ: " + loadedCount + "/5");
 
   // Новые жилые кварталы: отдельные дома и многоэтажные советские/современные блоки.
@@ -854,11 +883,38 @@ window.addEventListener("keyup", (e) => {
   if (e.key === "ArrowRight" || e.key === "d") keys.right = false;
 });
 
+
+// РЕЖИМЫ ГЛАВНОГО МЕНЮ И БАЗОВЫЙ ВЫБОР ЦВЕТА КУЗОВА.
+let selectedMode = "single";
+const modeButtons = document.querySelectorAll("[data-mode]");
+modeButtons.forEach((button) => button.addEventListener("click", () => {
+  selectedMode = button.dataset.mode;
+  modeButtons.forEach((item) => item.classList.toggle("selected", item === button));
+  const paintPanel = document.getElementById("paintPanel");
+  if (paintPanel) paintPanel.hidden = selectedMode !== "tuning";
+  if (selectedMode === "online") showToast("ОНЛАЙН: НУЖЕН СЕТЕВОЙ СЕРВЕР — РЕЖИМ ПОКА НЕ АКТИВЕН");
+  else if (selectedMode === "tuning") showToast("ТЮНИНГ: ВЫБЕРИ ЦВЕТ КУЗОВА");
+  else if (selectedMode === "shop") showToast("АВТОСАЛОН: ВЫБЕРИ МАШИНУ НИЖЕ");
+}));
+function applyBodyPaint(hex) {
+  if (!activeCar) return;
+  activeCar.traverse((node) => {
+    if (!node.isMesh) return;
+    const mats = Array.isArray(node.material) ? node.material : [node.material];
+    mats.forEach((mat) => {
+      if (mat && mat.color && (mat.metalness || 0) > 0.12 && (mat.roughness || 1) > 0.18) mat.color.setHex(hex);
+    });
+  });
+  showToast("ЦВЕТ КУЗОВА ИЗМЕНЁН");
+}
+document.querySelectorAll("[data-paint]").forEach((button) => button.addEventListener("click", () => applyBodyPaint(Number(button.dataset.paint))));
+
 // ЗАПУСК
 const playBtn = document.getElementById("playBtn");
 
 if (playBtn) {
   playBtn.addEventListener("click", () => {
+    if (selectedMode === "online") { showToast("ОНЛАЙН ПОЯВИТСЯ ПОСЛЕ ПОДКЛЮЧЕНИЯ СЕРВЕРА"); return; }
     started = true;
     document.getElementById("startScreen").style.display = "none";
     document.body.classList.add("game-active");
