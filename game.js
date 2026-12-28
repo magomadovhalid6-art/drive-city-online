@@ -302,6 +302,15 @@ for (const side of [-1, 1]) {
     }
   }
 
+  // Новая внешняя сетка улиц расширяет игровую территорию до 900 × 900 м.
+  for (const crossZ of [-300, -200, -100, 0, 100, 200, 300]) {
+    cityRoad(side * 358, crossZ, 165, 11);
+    for (let x = 280; x <= 435; x += 8) {
+      box(0.7, 0.035, 0.18, asphaltLineMat, side * x, 0.105, crossZ);
+    }
+  }
+  for (let z = -330; z <= 330; z += 66) addStreetLamp(side * 308, z);
+
   // Кварталы с домами, магазинами и небольшими зелёными зонами
   for (const xBase of [112, 192]) {
     for (const zBase of [-360, -280, -200, -120, -40, 40, 120, 200, 280, 360]) {
@@ -583,13 +592,14 @@ function loadGLB(url) {
     loader.load(url, (gltf) => resolve(gltf.scene), undefined, reject);
   });
 }
-function prepareCityModel(source, targetHeight) {
+function prepareCityModel(source, targetHeight, fitAxis = "y") {
   const model = source.clone(true);
   model.updateMatrixWorld(true);
   const initialBounds = new THREE.Box3().setFromObject(model);
   const initialSize = initialBounds.getSize(new THREE.Vector3());
-  if (!initialSize.y) return model;
-  model.scale.setScalar(targetHeight / initialSize.y);
+  const sourceDimension = fitAxis === "length" ? Math.max(initialSize.x, initialSize.z) : initialSize.y;
+  if (!sourceDimension) return model;
+  model.scale.setScalar(targetHeight / sourceDimension);
   model.updateMatrixWorld(true);
   const scaledBounds = new THREE.Box3().setFromObject(model);
   model.position.y -= scaledBounds.min.y;
@@ -603,8 +613,8 @@ function prepareCityModel(source, targetHeight) {
 }
 function addAssetCopies(source, positions, targetHeight, kind) {
   for (const p of positions) {
-    const model = prepareCityModel(source, targetHeight);
-    model.position.set(p.x, 0, p.z);
+    const model = prepareCityModel(source, targetHeight, kind === "parked-car" ? "length" : "y");
+    model.position.set(p.x, model.position.y, p.z);
     model.rotation.y = p.rotation || 0;
     scene.add(model);
     if (kind === "building") {
@@ -637,7 +647,7 @@ async function loadRealisticCityAssets() {
     for (const z of [-330, -220, -110, 0, 110, 220, 330]) {
       apartments.push({ x: side * 365, z, halfX: 9, halfZ: 8 });
       houses.push({ x: side * 285, z: z + 48, rotation: side < 0 ? Math.PI : 0, halfX: 8, halfZ: 8 });
-      if (z % 220 === 0) shops.push({ x: side * 445, z: z + 15, halfX: 9, halfZ: 8 });
+      if (z % 220 === 0) shops.push({ x: side * 425, z: z + 15, halfX: 8, halfZ: 8 });
     }
   }
   if (assets.apartment) addAssetCopies(assets.apartment, apartments, 31, "building");
@@ -652,7 +662,10 @@ async function loadRealisticCityAssets() {
     for (const trafficCar of traffic) {
       const replacement = assets.car.clone(true);
       replacement.scale.setScalar(carScale);
+      replacement.updateMatrixWorld(true);
+      const replacementBounds = new THREE.Box3().setFromObject(replacement);
       replacement.position.copy(trafficCar.mesh.position);
+      replacement.position.y = -replacementBounds.min.y;
       replacement.rotation.copy(trafficCar.mesh.rotation);
       replacement.traverse((node) => {
         if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
