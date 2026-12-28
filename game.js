@@ -646,6 +646,8 @@ async function loadRealisticCityAssets() {
     if (result.status === "fulfilled") assets[result.value[0]] = result.value[1];
     else console.warn("Не удалось загрузить один из внешних GLB-ассетов:", result.reason);
   }
+  const loadedCount = Object.keys(assets).length;
+  showToast(loadedCount === 5 ? "ГОРОДСКИЕ 3D-МОДЕЛИ ЗАГРУЖЕНЫ" : "ЗАГРУЖЕНО 3D-МОДЕЛЕЙ: " + loadedCount + "/5");
 
   // Новые жилые кварталы: отдельные дома и многоэтажные советские/современные блоки.
   const apartments = [];
