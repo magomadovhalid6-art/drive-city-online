@@ -983,3 +983,34 @@ button {
     height: 100dvh;
   }
 }
+
+
+/* REALISTIC TOUCH STEERING WHEEL + PEDALS + GEAR SELECTOR */
+.steer { display:flex; align-items:center; gap:12px; pointer-events:auto; }
+.steering-wheel {
+  width:clamp(104px,17vh,150px); height:clamp(104px,17vh,150px);
+  border:12px solid #171d21; border-radius:50%;
+  background:radial-gradient(circle,#343d42 0 17%,#11191e 18% 26%,#263138 27% 100%);
+  box-shadow:inset 0 0 0 3px #89949a,0 8px 22px #0009;
+  position:relative; touch-action:none; user-select:none;
+}
+.steering-wheel:before { content:""; position:absolute; inset:7px; border:3px solid #aeb8bb; border-radius:50%; opacity:.75; }
+.wheel-spoke { position:absolute; z-index:1; display:block; background:linear-gradient(90deg,#9aa4a8,#313b40); border:1px solid #0b1115; }
+.wheel-spoke.top { width:9px; height:38%; left:calc(50% - 4px); top:7%; }
+.wheel-spoke.left { width:38%; height:9px; left:8%; top:61%; transform:rotate(25deg); }
+.wheel-spoke.right { width:38%; height:9px; right:8%; top:61%; transform:rotate(-25deg); }
+.wheel-hub { position:absolute; z-index:2; left:50%; top:50%; transform:translate(-50%,-50%); width:34px; height:34px; display:grid; place-items:center; border-radius:50%; background:#151d22; color:var(--lime); border:2px solid #7e898d; font:900 15px 'Barlow Condensed'; }
+.gear-selector { display:flex; flex-direction:column; gap:5px; padding:6px; border:1px solid #ffffff35; border-radius:10px; background:#101a20d9; }
+.gear-selector button { width:31px; height:29px; border:1px solid #ffffff20; border-radius:6px; background:#26343b; color:#dce4e6; font:800 12px Manrope; }
+.gear-selector button.active { background:var(--lime); color:#17211a; border-color:var(--lime); }
+.pedals { align-items:end; gap:10px; }
+.pedal { width:clamp(58px,9vh,78px); height:clamp(88px,18vh,120px); border-radius:13px 13px 18px 18px; transform:perspective(120px) rotateX(-8deg); box-shadow:inset 0 0 0 4px #ffffff12,0 8px 18px #0008; }
+.pedal span { font-size:25px; }
+.pedal.brake { background:linear-gradient(145deg,#59636a,#202a30); }
+.pedal.gas { background:linear-gradient(145deg,#d9f58c,#8eb83d); color:#17211a; }
+@media(max-height:500px) {
+ .steering-wheel { width:98px; height:98px; border-width:9px; }
+ .wheel-spoke.top { height:36%; }
+ .gear-selector button { width:26px; height:24px; }
+ .pedal { height:68px; width:58px; }
+}
