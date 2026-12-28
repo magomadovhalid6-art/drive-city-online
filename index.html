@@ -144,6 +144,36 @@
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
   </script>
+  <script>
+    // Fallback: the menu button remains responsive even if the 3D module fails.
+    window.addEventListener("error", function (event) {
+      var toast = document.getElementById("toast");
+      if (toast) {
+        toast.textContent = "ОШИБКА ЗАПУСКА: " + (event.message || "проверьте интернет");
+        toast.style.display = "block";
+        toast.style.opacity = "1";
+      }
+    });
+    window.addEventListener("unhandledrejection", function (event) {
+      var toast = document.getElementById("toast");
+      if (toast) {
+        toast.textContent = "ОШИБКА ЗАГРУЗКИ 3D: " + String(event.reason || "");
+        toast.style.display = "block";
+        toast.style.opacity = "1";
+      }
+    });
+    document.addEventListener("DOMContentLoaded", function () {
+      var play = document.getElementById("playBtn");
+      if (play) play.addEventListener("click", function () {
+        setTimeout(function () {
+          var screen = document.getElementById("startScreen");
+          if (screen && screen.style.display !== "none") {
+            screen.style.display = "none";
+          }
+        }, 100);
+      });
+    });
+  </script>
   <script type="module" src="./game.js"></script>
 </body>
 </html>
