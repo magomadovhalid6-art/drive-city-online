@@ -334,10 +334,16 @@ function loadPriora() {
           }
         });
 
-        activeCar.remove(placeholder);
-        activeCar.add(model);
+        // У модели Priora продольная ось была повернута примерно на 26.6°.
+        // Выравниваем кузов по направлению движения (+Z), не меняя физику машины.
+        const modelPivot = new THREE.Group();
+        modelPivot.rotation.y = 0.464;
+        modelPivot.add(model);
 
-        console.log("3D Priora загружена:", urls[index]);
+        activeCar.remove(placeholder);
+        activeCar.add(modelPivot);
+
+        console.log("3D Priora загружена и выровнена:", urls[index]);
         showToast("3D PRIORA ЗАГРУЖЕНА!");
       },
       undefined,
@@ -600,8 +606,9 @@ function animate() {
     else if (keys.brake) speed = Math.max(speed - 22 * dt, -10);
     else speed *= 0.985;
 
-    if (keys.left) heading += 1.5 * dt * (speed >= 0 ? 1 : -1);
-    if (keys.right) heading -= 1.5 * dt * (speed >= 0 ? 1 : -1);
+    const steeringPower = Math.min(Math.abs(speed) / 7, 1);
+    if (keys.left) heading += 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
+    if (keys.right) heading -= 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
 
     const forward = new THREE.Vector3(
       Math.sin(heading), 0, Math.cos(heading)
