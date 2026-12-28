@@ -465,13 +465,12 @@ function loadPriora() {
   tryLoad(0);
 }
 
-// ТРАФИК
-for (let i = 0; i < 7; i++) {
-  const car = createCar(
-    [0x222222, 0x174b9b, 0x9c2020, 0xeeeeee][i % 4]
-  );
-  car.position.set(i % 2 ? 5 : -5, 0, -35 - i * 24);
-  traffic.push({ mesh: car, speed: 5 + Math.random() * 5 });
+// ТРАФИК: ВСЕ МАШИНЫ ДВИЖУТСЯ В ОДНОМ НАПРАВЛЕНИИ (+Z)
+for (let i = 0; i < 8; i++) {
+  const car = createCar([0x222222, 0x174b9b, 0x9c2020, 0xeeeeee][i % 4]);
+  const laneX = i % 2 === 0 ? -4.1 : 4.1;
+  car.position.set(laneX, 0, -45 - i * 27);
+  traffic.push({ mesh: car, speed: 7 + (i % 3) * 1.4, laneX });
 }
 
 // ПЕРСОНАЖ
@@ -593,32 +592,63 @@ if (carChoices) {
 }
 updateGarageUI();
 
-// УПРАВЛЕНИЕ
-const keys = {
-  gas: false, brake: false, left: false, right: false
-};
-
+// УПРАВЛЕНИЕ: РУЛЬ, ПЕДАЛИ И МЕХАНИЧЕСКИЙ СЕЛЕКТОР D/R/N
+const keys = { gas: false, brake: false, left: false, right: false };
 let speed = 0;
 let heading = 0;
+let steeringAngle = 0;
+let steeringPointer = null;
+let steeringStartX = 0;
+let steeringStartAngle = 0;
+let gearMode = "D";
 
 function bindButton(id, key) {
   const el = document.getElementById(id);
   if (!el) return;
-
   el.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     keys[key] = true;
+    el.setPointerCapture?.(e.pointerId);
   });
-
-  for (const event of ["pointerup", "pointercancel", "pointerleave"]) {
-    el.addEventListener(event, () => keys[key] = false);
-  }
+  const release = () => { keys[key] = false; };
+  for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(event, release);
 }
-
 bindButton("gasBtn", "gas");
 bindButton("brakeBtn", "brake");
-bindButton("leftBtn", "left");
-bindButton("rightBtn", "right");
+
+const steeringWheel = document.getElementById("steeringWheel");
+if (steeringWheel) {
+  steeringWheel.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    steeringPointer = e.pointerId;
+    steeringStartX = e.clientX;
+    steeringStartAngle = steeringAngle;
+    steeringWheel.setPointerCapture(e.pointerId);
+  });
+  steeringWheel.addEventListener("pointermove", (e) => {
+    if (steeringPointer !== e.pointerId) return;
+    steeringAngle = THREE.MathUtils.clamp(steeringStartAngle + (e.clientX - steeringStartX) * 1.15, -150, 150);
+    steeringWheel.style.transform = "rotate(" + steeringAngle + "deg)";
+    keys.left = steeringAngle < -12;
+    keys.right = steeringAngle > 12;
+  });
+  const releaseWheel = () => {
+    steeringPointer = null;
+    keys.left = false;
+    keys.right = false;
+  };
+  steeringWheel.addEventListener("pointerup", releaseWheel);
+  steeringWheel.addEventListener("pointercancel", releaseWheel);
+}
+const gearButtons = document.querySelectorAll("[data-gear]");
+gearButtons.forEach((button) => button.addEventListener("click", () => {
+  gearMode = button.dataset.gear;
+  gearButtons.forEach((b) => b.classList.toggle("active", b === button));
+  const gearLabel = document.getElementById("gear");
+  if (gearLabel) gearLabel.textContent = gearMode;
+  if (gearMode !== "D" && gearMode !== "R") speed = 0;
+  showToast("ПЕРЕДАЧА: " + gearMode);
+}));
 
 window.addEventListener("keydown", (e) => {
   if (e.key === "ArrowUp" || e.key === "w") keys.gas = true;
@@ -659,6 +689,8 @@ if (playBtn) {
 function updateHUD() {
   const speedEl = document.getElementById("speed");
   if (speedEl) speedEl.textContent = Math.round(Math.abs(speed) * 3.6);
+  const gearEl = document.getElementById("gear");
+  if (gearEl) gearEl.textContent = gearMode;
 
   const moneyEl = document.getElementById("menuMoney");
   if (moneyEl) moneyEl.textContent = "$" + money;
@@ -745,8 +777,9 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.04);
 
   if (started) {
-    if (keys.gas) speed = Math.min(speed + 12 * dt, 32);
-    else if (keys.brake) speed = Math.max(speed - 22 * dt, -10);
+    if (keys.gas && gearMode === "D") speed = Math.min(speed + 12 * dt, 32);
+    else if (keys.gas && gearMode === "R") speed = Math.max(speed - 7 * dt, -8);
+    else if (keys.brake) speed = Math.abs(speed) > 0.8 ? speed - Math.sign(speed) * 22 * dt : 0;
     else speed *= 0.985;
 
     const steeringPower = Math.min(Math.abs(speed) / 7, 1);
@@ -781,8 +814,10 @@ function animate() {
 
     for (const t of traffic) {
       t.mesh.position.z += t.speed * dt;
+      t.mesh.position.x += (t.laneX - t.mesh.position.x) * Math.min(1, dt * 2);
+      t.mesh.rotation.y = 0;
       if (t.mesh.position.z > activeCar.position.z + 60) {
-        t.mesh.position.z = activeCar.position.z - 180;
+        t.mesh.position.z = activeCar.position.z - 190 - Math.random() * 45;
       }
     }
 
