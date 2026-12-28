@@ -616,6 +616,14 @@ function addAssetCopies(source, positions, targetHeight, kind) {
     const model = prepareCityModel(source, targetHeight, kind === "parked-car" ? "length" : "y");
     model.position.set(p.x, model.position.y, p.z);
     model.rotation.y = p.rotation || 0;
+    if (kind === "building" || kind === "pedestrian") {
+      model.traverse((node) => {
+        if (node.isMesh) {
+          node.castShadow = false;
+          node.receiveShadow = kind !== "pedestrian";
+        }
+      });
+    }
     scene.add(model);
     if (kind === "building") {
       addCollider(p.x, p.z, p.halfX || 11, p.halfZ || 9);
