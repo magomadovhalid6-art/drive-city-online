@@ -543,7 +543,7 @@ function loadPriora() {
 }
 
 // ДВУСТОРОННИЙ ТРАФИК: ПРАВАЯ И ЛЕВАЯ ПОЛОСЫ ИМЕЮТ РАЗНЫЕ НАПРАВЛЕНИЯ
-for (let i = 0; i < 8; i++) {
+for (let i = 0; i < 12; i++) {
   const car = createCar([0x222222, 0x174b9b, 0x9c2020, 0xeeeeee][i % 4]);
   const direction = i % 2 === 0 ? 1 : -1;
   const laneX = direction === 1 ? -4.1 : 4.1;
@@ -726,6 +726,9 @@ if (playBtn) {
     started = true;
     document.getElementById("startScreen").style.display = "none";
     document.body.classList.add("game-active");
+    const driverName = document.getElementById("playerName");
+    const playerHudName = document.getElementById("playerHudName");
+    if (playerHudName && driverName) playerHudName.textContent = (driverName.value || "ВОДИТЕЛЬ").toUpperCase().slice(0, 18);
 
     if (selectedCar === "priora") {
       activeCar.remove(placeholder);
@@ -743,6 +746,8 @@ if (playBtn) {
 function updateHUD() {
   const speedEl = document.getElementById("speed");
   if (speedEl) speedEl.textContent = Math.round(Math.abs(speed) * 3.6);
+  const speedFill = document.getElementById("speedFill");
+  if (speedFill) speedFill.style.width = Math.min(100, Math.abs(speed) / 32 * 100) + "%";
   const gearEl = document.getElementById("gear");
   if (gearEl) gearEl.textContent = gearMode;
 
@@ -802,6 +807,119 @@ if (mapChoices) {
   });
 }
 applyMap("moscow");
+
+// NEXT GEN CITY DISTRICTS: заправка, автосалон, паркинг и светофоры.
+function addNextGenLandmarks() {
+  const concrete = new THREE.MeshStandardMaterial({ color: 0x777d80, roughness: 0.92 });
+  const white = new THREE.MeshStandardMaterial({ color: 0xe9e8df, roughness: 0.8 });
+  const darkGlass = new THREE.MeshStandardMaterial({ color: 0x102b3a, metalness: 0.55, roughness: 0.18 });
+  const red = new THREE.MeshStandardMaterial({ color: 0xd7352b, metalness: 0.25, roughness: 0.4 });
+  const blue = new THREE.MeshStandardMaterial({ color: 0x2476b8, metalness: 0.25, roughness: 0.4 });
+  const yellow = new THREE.MeshStandardMaterial({ color: 0xf3c64e, emissive: 0x5c3b08, emissiveIntensity: 0.2 });
+
+  // АЗС с навесом, колонками и магазином.
+  box(38, 0.18, 34, concrete, 39, 0.02, 28);
+  box(13, 0.14, 20, roadMat, 20, 0.03, 28);
+  box(19, 0.62, 13, white, 38, 5.1, 28);
+  for (const x of [30, 46]) for (const z of [23, 33]) {
+    box(0.38, 4.8, 0.38, curbMat, x, 2.5, z);
+  }
+  for (const x of [33, 42]) {
+    box(1.15, 1.8, 0.9, white, x, 1.0, 27);
+    box(0.82, 0.42, 0.08, darkGlass, x, 1.35, 26.52);
+    box(0.22, 0.48, 0.12, yellow, x, 0.68, 26.48);
+    box(0.08, 0.85, 0.08, curbMat, x + 0.72, 0.48, 27);
+  }
+  box(9, 5.5, 10, white, 54, 2.75, 28);
+  box(9.2, 2.4, 0.18, darkGlass, 54, 1.9, 22.9);
+  box(9.5, 0.5, 0.35, red, 54, 4.8, 22.8);
+  box(0.35, 8, 0.35, curbMat, 26, 4, 18);
+  box(7, 0.6, 1.0, yellow, 26, 8.1, 18);
+  addCollider(54, 28, 5.2, 5.5);
+
+  // Автосалон со стеклянным фасадом.
+  box(34, 0.16, 27, concrete, -42, 0.02, -34);
+  box(23, 7, 13, white, -54, 3.5, -34);
+  box(23.2, 4.5, 0.18, darkGlass, -54, 3.0, -40.58);
+  box(24, 0.55, 0.5, blue, -54, 7.1, -40.6);
+  box(0.45, 0.4, 13.5, red, -42.3, 0.25, -34);
+  addCollider(-54, -34, 12, 7);
+
+  // Многоуровневая парковка.
+  box(28, 0.2, 31, concrete, -48, 0.03, 112);
+  box(25, 0.5, 28, white, -48, 0.3, 112);
+  for (let level = 0; level < 3; level++) {
+    const y = 0.8 + level * 3.4;
+    box(24, 0.35, 27, concrete, -48, y, 112);
+    box(24, 0.22, 0.35, curbMat, -48, y + 0.3, 98.5);
+    box(24, 0.22, 0.35, curbMat, -48, y + 0.3, 125.5);
+    for (const x of [-59, -48, -37]) box(0.18, 2.5, 0.16, blue, x, y + 1.5, 98.5);
+  }
+  addCollider(-48, 112, 13, 15);
+
+  // Разметка парковочных мест рядом с объектами.
+  for (let i = 0; i < 6; i++) {
+    box(0.12, 0.035, 5.5, white, 25 + i * 4.2, 0.14, 44);
+    box(0.12, 0.035, 5.5, white, -63 + i * 4.2, 0.14, -16);
+  }
+
+  // Светофоры на главных переходах.
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x20272b, metalness: 0.6, roughness: 0.4 });
+  const redLamp = new THREE.MeshStandardMaterial({ color: 0xff3434, emissive: 0x8b0808, emissiveIntensity: 0.8 });
+  const amberLamp = new THREE.MeshStandardMaterial({ color: 0xffc247, emissive: 0x805000, emissiveIntensity: 0.5 });
+  const greenLamp = new THREE.MeshStandardMaterial({ color: 0x52e27a, emissive: 0x12652a, emissiveIntensity: 0.55 });
+  for (const z of [-180, -90, 90, 180]) {
+    for (const side of [-1, 1]) {
+      const x = side * 9.6;
+      box(0.16, 4.6, 0.16, poleMat, x, 2.3, z);
+      box(0.62, 1.55, 0.48, poleMat, x, 4.25, z);
+      for (let n = 0; n < 3; n++) {
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), [redLamp, amberLamp, greenLamp][n]);
+        bulb.position.set(x, 4.75 - n * 0.48, z + 0.25);
+        scene.add(bulb);
+      }
+    }
+  }
+
+  // Декоративный фонтан на городской площади.
+  const fountainStone = new THREE.MeshStandardMaterial({ color: 0x9ba5a7, roughness: 0.42 });
+  const water = new THREE.MeshStandardMaterial({ color: 0x4a9eb2, metalness: 0.35, roughness: 0.18 });
+  const basin = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.5, 0.55, 32), fountainStone);
+  basin.position.set(35, 0.32, -120);
+  scene.add(basin);
+  const pool = new THREE.Mesh(new THREE.CylinderGeometry(3.85, 3.85, 0.12, 32), water);
+  pool.position.set(35, 0.62, -120);
+  scene.add(pool);
+  const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.28, 2.3, 12), water);
+  jet.position.set(35, 1.75, -120);
+  scene.add(jet);
+}
+addNextGenLandmarks();
+
+// ФАРЫ: включаются отдельной кнопкой и освещают дорогу перед машиной.
+const headlightRig = new THREE.Group();
+const headlightTargets = [];
+for (const x of [-0.62, 0.62]) {
+  const lamp = new THREE.SpotLight(0xe8f3ff, 2.2, 58, Math.PI / 7, 0.55, 1.2);
+  lamp.position.set(x, 0.95, 2.0);
+  const target = new THREE.Object3D();
+  target.position.set(x, 0.25, 24);
+  headlightRig.add(lamp, target);
+  lamp.target = target;
+  headlightTargets.push(lamp);
+}
+headlightRig.visible = false;
+activeCar.add(headlightRig);
+let headlightsOn = false;
+const lightsBtn = document.getElementById("lightsBtn");
+if (lightsBtn) {
+  lightsBtn.addEventListener("click", () => {
+    headlightsOn = !headlightsOn;
+    headlightRig.visible = headlightsOn;
+    lightsBtn.classList.toggle("active", headlightsOn);
+    showToast(headlightsOn ? "ФАРЫ ВКЛЮЧЕНЫ" : "ФАРЫ ВЫКЛЮЧЕНЫ");
+  });
+}
 
 // ПОГОДА: солнце, дождь и снег.
 let weatherMode = "sun";
@@ -945,16 +1063,18 @@ function animate() {
     }
 
     // Постоянный вид снаружи — камера следует за автомобилем.
-    camera.position.set(
+    const desiredCamera = new THREE.Vector3(
       activeCar.position.x - Math.sin(heading) * 9,
       4.8,
       activeCar.position.z - Math.cos(heading) * 9
     );
-    camera.lookAt(
+    camera.position.lerp(desiredCamera, 1 - Math.exp(-dt * 5.5));
+    const cameraFocus = new THREE.Vector3(
       activeCar.position.x + Math.sin(heading) * 1.8,
       1.1,
       activeCar.position.z + Math.cos(heading) * 1.8
     );
+    camera.lookAt(cameraFocus);
 
     updateHUD();
   } else {
