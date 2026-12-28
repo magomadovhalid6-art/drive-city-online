@@ -1088,3 +1088,78 @@ button {
 /* WEATHER CONTROL */
 #weatherBtn { font-size:19px; font-weight:800; display:grid; place-items:center; touch-action:manipulation; }
 #mapChoices .choice { cursor:pointer; }
+
+
+/* NEXT GEN UPDATE — premium HUD, glass panels and mobile feedback */
+.glass {
+  background: linear-gradient(145deg, rgba(20,31,39,.86), rgba(8,15,20,.72));
+  border: 1px solid rgba(220,238,245,.18);
+  box-shadow: 0 12px 34px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.08);
+  backdrop-filter: blur(16px) saturate(1.25);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+}
+.topbar {
+  border: 1px solid #ffffff20;
+  background: linear-gradient(100deg,#101b23ed,#1a2b35e8);
+  box-shadow: 0 8px 28px #0007;
+  border-radius: 12px;
+  padding: 10px 16px;
+}
+.brand-mark {
+  box-shadow: 0 0 18px #c8f16966;
+  border-radius: 7px;
+}
+.left-panel {
+  border: 1px solid #ffffff2b;
+  box-shadow: 0 16px 42px #0008, inset 0 1px 0 #ffffff16;
+}
+.control-btn, .pedal, .icon-btn {
+  box-shadow: 0 8px 22px #0008, inset 0 1px 0 #ffffff20;
+  transition: transform .14s ease, filter .14s ease, border-color .14s ease;
+}
+.control-btn:active, .pedal:active, .icon-btn:active {
+  transform: scale(.94);
+  border-color: #c8f169;
+}
+.icon-btn.active {
+  color: #c8f169;
+  border-color: #c8f169;
+  box-shadow: 0 0 18px #c8f16955;
+}
+.meter {
+  height: 5px;
+  border-radius: 8px;
+  background: #ffffff20;
+}
+.meter div {
+  border-radius: inherit;
+  transition: width .12s linear;
+}
+.start-card {
+  border-color: #c8f16945;
+  background: linear-gradient(145deg,rgba(24,39,47,.98),rgba(8,16,22,.98));
+  box-shadow: 0 28px 90px #000d, 0 0 38px #c8f1690c;
+}
+.primary-btn {
+  box-shadow: 0 8px 24px #c8f16925;
+  transition: filter .15s ease, transform .15s ease;
+}
+.primary-btn:active { filter: brightness(1.12); transform: translateY(1px) scale(.99); }
+.choice {
+  border-color: #ffffff24;
+  transition: border-color .16s ease, background .16s ease, transform .16s ease;
+}
+.choice.selected {
+  box-shadow: inset 0 0 22px #c8f16918, 0 0 18px #c8f16920;
+}
+.toast {
+  border: 1px solid #c8f16955;
+  box-shadow: 0 10px 32px #0009;
+  backdrop-filter: blur(12px);
+}
+@media (max-width: 600px) {
+  .topbar { padding: 8px 11px; }
+  .left-panel { background: #0c171fdc; }
+  .control-btn { width: 58px; height: 58px; }
+  .pedal { min-width: 58px; }
+}
