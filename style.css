@@ -1076,3 +1076,10 @@ button {
 .steering-wheel .wheel-spoke.left,.steering-wheel .wheel-spoke.right { width:40%;height:10px;top:61%; }
 .steering-wheel .wheel-hub { width:43px;height:43px;font-size:8px;letter-spacing:.4px; }
 .camera-switch { font-size:14px !important;font-weight:900; }
+
+
+/* CLASSIC TOUCH BUTTONS — no steering wheel UI */
+.steer { display:flex; align-items:center; gap:12px; pointer-events:auto; }
+#leftBtn, #rightBtn { width:64px; height:64px; border-radius:50%; font-size:42px; line-height:1; touch-action:none; user-select:none; }
+@media(max-height:500px) { #leftBtn, #rightBtn { width:54px; height:54px; } }
+.steering-wheel, .camera-switch { display:none !important; }
