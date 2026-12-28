@@ -641,33 +641,29 @@ bindButton("gasBtn", "gas");
 bindButton("brakeBtn", "brake");
 
 const steeringWheel = document.getElementById("steeringWheel");
-let wheelStartPointerAngle = 0;
+let wheelStartX = 0;
 let wheelStartSteeringAngle = 0;
-function pointerAngleOnWheel(e) {
-  const rect = steeringWheel.getBoundingClientRect();
-  return Math.atan2(e.clientY - (rect.top + rect.height / 2), e.clientX - (rect.left + rect.width / 2)) * 180 / Math.PI;
-}
-function angleDifference(a, b) {
-  let d = a - b;
-  while (d > 180) d -= 360;
-  while (d < -180) d += 360;
-  return d;
-}
 if (steeringWheel) {
+  steeringWheel.style.touchAction = "none";
   steeringWheel.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     steeringPointer = e.pointerId;
-    wheelStartPointerAngle = pointerAngleOnWheel(e);
+    wheelStartX = e.clientX;
     wheelStartSteeringAngle = steeringAngle;
     steeringWheel.setPointerCapture(e.pointerId);
   });
   steeringWheel.addEventListener("pointermove", (e) => {
     if (steeringPointer !== e.pointerId) return;
-    const turn = angleDifference(pointerAngleOnWheel(e), wheelStartPointerAngle);
-    steeringAngle = THREE.MathUtils.clamp(wheelStartSteeringAngle + turn, -135, 135);
+    e.preventDefault();
+    // Горизонтальное движение пальца совпадает с направлением поворота:
+    // палец влево — руль влево, палец вправо — руль вправо.
+    steeringAngle = THREE.MathUtils.clamp(
+      wheelStartSteeringAngle + (e.clientX - wheelStartX) * 2.0,
+      -125, 125
+    );
     steeringWheel.style.transform = "rotate(" + steeringAngle + "deg)";
-    keys.left = steeringAngle < -8;
-    keys.right = steeringAngle > 8;
+    keys.left = steeringAngle < -7;
+    keys.right = steeringAngle > 7;
   });
   const releaseWheel = () => { steeringPointer = null; };
   steeringWheel.addEventListener("pointerup", releaseWheel);
@@ -740,15 +736,22 @@ function updateHUD() {
   balance.textContent = "💰 $" + money;
 }
 
-// КАМЕРА И ФАРЫ
+// ПЕРЕКЛЮЧЕНИЕ КАМЕРЫ: 1P — НАД КРЫШЕЙ, 3P — СЗАДИ АВТОМОБИЛЯ
 let cameraMode = 0;
-
 const cameraBtn = document.getElementById("cameraBtn");
+function updateCameraButton() {
+  if (!cameraBtn) return;
+  cameraBtn.textContent = cameraMode === 0 ? "1P" : "3P";
+  cameraBtn.setAttribute("aria-label", cameraMode === 0 ? "Камера от первого лица над крышей" : "Камера от третьего лица");
+}
 if (cameraBtn) {
   cameraBtn.addEventListener("click", () => {
-    cameraMode = (cameraMode + 1) % 2;
+    cameraMode = cameraMode === 0 ? 1 : 0;
+    updateCameraButton();
+    showToast(cameraMode === 0 ? "КАМЕРА: 1-Е ЛИЦО — НАД КРЫШЕЙ" : "КАМЕРА: 3-Е ЛИЦО");
   });
 }
+updateCameraButton();
 
 const lightsBtn = document.getElementById("lightsBtn");
 if (lightsBtn) {
@@ -792,9 +795,9 @@ function animate() {
     else speed *= 0.985;
 
     const steeringPower = Math.min(Math.abs(speed) / 7, 1);
-    // В системе координат Three.js +Z — вперёд, поэтому левый поворот уменьшает heading.
-    if (keys.left) heading -= 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
-    if (keys.right) heading += 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
+    // +Z — направление вперёд; отрицательный heading уводит автомобиль влево.
+    const steerInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    heading += steerInput * 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
 
     const forward = new THREE.Vector3(
       Math.sin(heading), 0, Math.cos(heading)
@@ -843,17 +846,31 @@ function animate() {
       }
     }
 
-    // Камера от первого лица: уровень глаз водителя внутри салона.
-    camera.position.set(
-      activeCar.position.x + Math.sin(heading) * 0.28,
-      1.48,
-      activeCar.position.z - Math.cos(heading) * 0.28
-    );
-    camera.lookAt(
-      activeCar.position.x + Math.sin(heading) * 18,
-      1.42,
-      activeCar.position.z + Math.cos(heading) * 18
-    );
+    if (cameraMode === 0) {
+      // 1P: камера над крышей, не внутри салона.
+      camera.position.set(
+        activeCar.position.x + Math.sin(heading) * 0.12,
+        2.75,
+        activeCar.position.z + Math.cos(heading) * 0.12
+      );
+      camera.lookAt(
+        activeCar.position.x + Math.sin(heading) * 28,
+        2.55,
+        activeCar.position.z + Math.cos(heading) * 28
+      );
+    } else {
+      // 3P: классическая камера преследования за автомобилем.
+      camera.position.set(
+        activeCar.position.x - Math.sin(heading) * 9,
+        4.8,
+        activeCar.position.z - Math.cos(heading) * 9
+      );
+      camera.lookAt(
+        activeCar.position.x + Math.sin(heading) * 1.8,
+        1.1,
+        activeCar.position.z + Math.cos(heading) * 1.8
+      );
+    }
 
     updateHUD();
   } else {
