@@ -10,7 +10,7 @@ const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 60
 camera.position.set(0, 5, 10);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -279,7 +279,7 @@ function createTrafficCar(axis, lane, direction, position, color) {
   });
 }
 
-for (let i = 0; i < 12; i++) {
+for (let i = 0; i < 5; i++) {
   const lane = i % 2 === 0 ? -2.7 : 2.7;
   const direction = i % 2 === 0 ? 1 : -1;
   const axis = i < 6 ? "z" : "x";
@@ -403,7 +403,7 @@ function createPedestrian(x, z) {
   });
 }
 
-for (let i = 0; i < 8; i++) {
+for (let i = 0; i < 0; i++) {
   createPedestrian(-5 + Math.random() * 10, -20 + i * 5);
 }
 
