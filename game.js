@@ -817,8 +817,8 @@ function animate() {
     else speed *= 0.985;
 
     const steeringPower = Math.min(Math.abs(speed) / 7, 1);
-    if (keys.left) heading += 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
-    if (keys.right) heading -= 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
+    if (keys.left) heading -= 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
+    if (keys.right) heading += 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
 
     const forward = new THREE.Vector3(
       Math.sin(heading), 0, Math.cos(heading)
