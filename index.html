@@ -34,7 +34,7 @@
     <div class="meter"><div id="speedFill"></div></div>
     <div class="statgrid">
       <div><small>ПЕРЕДАЧА</small><b id="gear">N</b></div>
-      <div><small>СОСТОЯНИЕ</small><b class="good">100%</b></div>
+      <div><small>СОСТОЯНИЕ</small><b class="good" id="carCondition">100%</b></div>
     </div>
   </section>
 
@@ -48,6 +48,7 @@
     </div>
     <button class="icon-btn glass" id="weatherBtn" aria-label="Сменить погоду">☀</button>
     <button class="icon-btn glass" id="lightsBtn">☼</button>
+    <button class="icon-btn glass camera-switch" id="cameraBtn" aria-label="Сменить камеру">КАМЕРА</button>
   </div>
 
   <div class="bottom-left">
@@ -65,6 +66,7 @@
       </div>
     </div>
     <div class="pedals">
+      <button class="pedal handbrake" id="handbrakeBtn"><span>⏸</span><small>РУЧНИК</small></button>
       <button class="pedal brake" id="brakeBtn">
         <span>Ⅱ</span><small>ТОРМОЗ</small>
       </button>
@@ -144,6 +146,7 @@
         <span>ТВОИ ДЕНЬГИ</span>
         <b id="menuMoney">10 000 $</b>
       </div>
+      <button class="garage-action" id="sellCarBtn">ПРОДАТЬ ВЫБРАННЫЙ АВТОМОБИЛЬ</button>
 
       <button class="primary-btn" id="playBtn">
         НАЧАТЬ ИГРУ <span>➜</span>
