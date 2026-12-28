@@ -675,10 +675,6 @@ updateGarageUI();
 const keys = { gas: false, brake: false, left: false, right: false };
 let speed = 0;
 let heading = 0;
-let steeringAngle = 0;
-let steeringPointer = null;
-let steeringStartX = 0;
-let steeringStartAngle = 0;
 let gearMode = "D";
 
 function bindButton(id, key) {
@@ -809,7 +805,7 @@ function animate() {
 
     const steeringPower = Math.min(Math.abs(speed) / 7, 1);
     // +Z — направление вперёд; отрицательный heading уводит автомобиль влево.
-    const steerInput = THREE.MathUtils.clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + steeringInput, -1, 1);
+    const steerInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     heading += steerInput * 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
 
     const forward = new THREE.Vector3(
@@ -836,14 +832,6 @@ function animate() {
       }
     } else {
       speed = 0;
-    }
-
-    // Руль плавно возвращается в центр после отпускания пальца.
-    if (steeringPointer === null) {
-      steeringAngle = THREE.MathUtils.damp(steeringAngle, 0, 5, dt);
-      if (Math.abs(steeringAngle) < 0.6) steeringAngle = 0;
-      steeringInput = steeringAngle / 145;
-      steeringWheel?.style.setProperty("--wheel-angle", steeringAngle + "deg");
     }
 
     // Встречный поток едет по соседней полосе в обратную сторону.
