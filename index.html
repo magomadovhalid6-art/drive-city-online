@@ -77,92 +77,95 @@
   </div>
 
   <div class="start-screen" id="startScreen">
-    <div class="start-card">
-      <div class="start-logo">D<span>C</span></div>
-      <div class="eyebrow">OPEN WORLD DRIVING SIMULATOR</div>
-      <h1>ТВОЙ ГОРОД.<br><em>ТВОИ ПРАВИЛА.</em></h1>
-      <p>Выбери режим, автомобиль и город перед началом игры.</p>
-      <div class="menu-title">ИГРОВЫЕ РЕЖИМЫ</div>
-      <div class="mode-grid">
-        <button class="mode-choice selected" data-mode="single"><b>ОДИНОЧНАЯ ИГРА</b><small>Свободное вождение</small></button>
-        <button class="mode-choice" data-mode="tuning"><b>ТЮНИНГ</b><small>Цвет и стиль машины</small></button>
-        <button class="mode-choice" data-mode="shop"><b>АВТОСАЛОН</b><small>Покупка автомобилей</small></button>
-        <button class="mode-choice" data-mode="online"><b>ОНЛАЙН</b><small>Сетевой режим — скоро</small></button>
-      </div>
-      <div class="paint-panel" id="paintPanel" hidden>
-        <div class="menu-title">ЦВЕТ КУЗОВА</div>
-        <div class="paint-row">
-          <button data-paint="0x111315">ЧЁРНЫЙ</button><button data-paint="0xe7e7e2">БЕЛЫЙ</button><button data-paint="0x9d1820">КРАСНЫЙ</button><button data-paint="0x263e70">СИНИЙ</button>
+    <div class="menu-shell">
+      <aside class="menu-sidebar">
+        <div class="start-logo">DRIVE<span>CITY</span></div>
+        <div class="menu-edition">OPEN WORLD • MOBILE</div>
+        <nav class="menu-nav">
+          <button class="menu-tab active" data-menu-tab="play"><span>01</span> ИГРАТЬ</button>
+          <button class="menu-tab" data-menu-tab="garage"><span>02</span> ГАРАЖ</button>
+          <button class="menu-tab" data-menu-tab="settings"><span>03</span> НАСТРОЙКИ</button>
+          <button class="menu-tab" data-menu-tab="profile"><span>04</span> ПРОФИЛЬ</button>
+        </nav>
+        <div class="menu-sidebar-foot"><i></i><span>ГОРОД ОЖИДАЕТ ТЕБЯ</span></div>
+      </aside>
+      <main class="menu-main">
+        <div class="menu-hero" id="menuHero">
+          <div class="hero-shade"></div>
+          <div class="hero-copy">
+            <div class="eyebrow">DRIVE CITY ONLINE / FREE ROAM</div>
+            <h1>ТВОЙ ГОРОД.<br><em>ТВОЯ ДОРОГА.</em></h1>
+            <p>Открытый мир, свободное вождение и твой собственный гараж.</p>
+          </div>
+          <div class="hero-counter"><b id="heroSlideNo">01</b><span>/ 03</span></div>
         </div>
-      </div>
-      <div class="visual-settings">
-        <div class="menu-title">ВРЕМЯ СУТОК</div>
-        <div class="setting-row"><button class="setting-choice selected" data-time="day">ДЕНЬ</button><button class="setting-choice" data-time="night">НОЧЬ</button></div>
-        <div class="menu-title">КАЧЕСТВО ГРАФИКИ</div>
-        <div class="setting-row"><button class="setting-choice" data-quality="low">НИЗКОЕ</button><button class="setting-choice" data-quality="medium">СРЕДНЕЕ</button><button class="setting-choice selected" data-quality="high">ВЫСОКОЕ</button></div>
-        <button class="setting-choice sound-toggle" id="soundToggle">ЗВУК: ВКЛ</button>
-      </div>
-      <div class="asset-status" id="assetStatus">ЗАГРУЗКА 3D-АССЕТОВ…</div>
 
-      <label class="name-label" for="playerName">ИМЯ ВОДИТЕЛЯ</label>
-      <input id="playerName" maxlength="18" value="Driver">
+        <section class="menu-content active" data-menu-panel="play">
+          <div class="section-heading"><div><div class="menu-title">НАЧНИ СВОЮ ИСТОРИЮ</div><h2>Выбери режим</h2></div><div class="live-pill"><i></i> SINGLE PLAYER</div></div>
+          <div class="mode-grid">
+            <button class="mode-choice selected" data-mode="single"><b>ОДИНОЧНАЯ ИГРА</b><small>Свободное вождение по городу</small></button>
+            <button class="mode-choice" data-mode="tuning"><b>ТЮНИНГ</b><small>Настрой внешний вид машины</small></button>
+            <button class="mode-choice" data-mode="shop"><b>АВТОСАЛОН</b><small>Покупка и выбор автомобиля</small></button>
+            <button class="mode-choice" data-mode="online"><b>ОНЛАЙН</b><small>Сервер ещё не опубликован</small></button>
+          </div>
+          <div class="menu-section">
+            <div class="section-heading"><div><div class="menu-title">ЛОКАЦИИ</div><h2>Выбери город</h2></div></div>
+            <div class="choice-grid" id="mapChoices">
+              <button class="choice selected" data-map="moscow"><span class="choice-icon">🏙️</span><b>МОСКВА</b><small>ГОРОДСКОЙ ЦЕНТР</small></button>
+              <button class="choice" data-map="grozny"><span class="choice-icon">🌆</span><b>ГРОЗНЫЙ</b><small>ЦЕНТР</small></button>
+              <button class="choice" data-map="dubai"><span class="choice-icon">🌇</span><b>ДУБАЙ</b><small>ДЕЛОВОЙ РАЙОН</small></button>
+            </div>
+          </div>
+          <div class="asset-status" id="assetStatus">ЗАГРУЗКА 3D-АССЕТОВ…</div>
+          <button class="primary-btn" id="playBtn">НАЧАТЬ ИГРУ <span>➜</span></button>
+        </section>
 
-      <div class="menu-section">
-        <div class="menu-title">ВЫБЕРИ АВТОМОБИЛЬ</div>
-        <div class="choice-grid" id="carChoices">
-          <button class="choice selected" data-car="priora">
-            <span class="choice-icon">🚗</span>
-            <b>ПРИОРА</b>
-            <small>10 000 $</small>
-          </button>
-          <button class="choice" data-car="bmw">
-            <span class="choice-icon">🚘</span>
-            <b>BMW</b>
-            <small>25 000 $</small>
-          </button>
-          <button class="choice" data-car="mercedes">
-            <span class="choice-icon">🚙</span>
-            <b>MERCEDES</b>
-            <small>35 000 $</small>
-          </button>
-        </div>
-      </div>
+        <section class="menu-content" data-menu-panel="garage">
+          <div class="section-heading"><div><div class="menu-title">ТВОЯ КОЛЛЕКЦИЯ</div><h2>Гараж и автосалон</h2></div><div class="balance-chip" id="menuMoney">$10 000</div></div>
+          <div class="garage-feature"><div class="garage-car-art">🚘</div><div><b>ТВОЙ АВТОМОБИЛЬ</b><small>Выбирай доступные машины и сохраняй прогресс.</small></div></div>
+          <div class="menu-section"><div class="menu-title">АВТОМОБИЛИ</div>
+            <div class="choice-grid" id="carChoices">
+              <button class="choice selected" data-car="priora"><span class="choice-icon">🚗</span><b>ПРИОРА</b><small>В ГАРАЖЕ</small></button>
+              <button class="choice" data-car="bmw"><span class="choice-icon">🚘</span><b>BMW</b><small>$25 000</small></button>
+              <button class="choice" data-car="mercedes"><span class="choice-icon">🚙</span><b>MERCEDES</b><small>$35 000</small></button>
+            </div>
+          </div>
+          <div class="paint-panel" id="paintPanel">
+            <div class="menu-title">ЦВЕТ КУЗОВА</div>
+            <div class="paint-row"><button data-paint="0x111315">ЧЁРНЫЙ</button><button data-paint="0xe7e7e2">БЕЛЫЙ</button><button data-paint="0x9d1820">КРАСНЫЙ</button><button data-paint="0x263e70">СИНИЙ</button></div>
+          </div>
+          <button class="garage-action" id="sellCarBtn">ПРОДАТЬ ВЫБРАННЫЙ АВТОМОБИЛЬ</button>
+          <p class="menu-note">Новые точные модели Niva, Granta и Camry появятся в гараже после подключения и проверки их исходных GLB-файлов.</p>
+        </section>
 
-      <div class="menu-section">
-        <div class="menu-title">ВЫБЕРИ ГОРОД</div>
-        <div class="choice-grid" id="mapChoices">
-          <button class="choice selected" data-map="moscow">
-            <span class="choice-icon">🏙️</span>
-            <b>МОСКВА</b>
-            <small>КРЕМЛЬ</small>
-          </button>
-          <button class="choice" data-map="grozny">
-            <span class="choice-icon">🕌</span>
-            <b>ГРОЗНЫЙ</b>
-            <small>ЦЕНТР</small>
-          </button>
-          <button class="choice" data-map="dubai">
-            <span class="choice-icon">🌆</span>
-            <b>ДУБАЙ</b>
-            <small>БУРДЖ-ХАЛИФА</small>
-          </button>
-        </div>
-      </div>
+        <section class="menu-content" data-menu-panel="settings">
+          <div class="section-heading"><div><div class="menu-title">ВИЗУАЛ И ЗВУК</div><h2>Настройки игры</h2></div></div>
+          <div class="settings-card">
+            <div class="menu-title">ВРЕМЯ СУТОК</div>
+            <div class="setting-row"><button class="setting-choice selected" data-time="day">ДЕНЬ</button><button class="setting-choice" data-time="night">НОЧЬ</button></div>
+            <div class="menu-title">КАЧЕСТВО ГРАФИКИ</div>
+            <div class="setting-row"><button class="setting-choice" data-quality="low">НИЗКОЕ</button><button class="setting-choice" data-quality="medium">СРЕДНЕЕ</button><button class="setting-choice selected" data-quality="high">ВЫСОКОЕ</button></div>
+            <button class="setting-choice sound-toggle" id="soundToggle">ЗВУК: ВКЛ</button>
+          </div>
+          <div class="settings-card"><div class="menu-title">УПРАВЛЕНИЕ</div><p class="menu-note">Кнопки руля, газа, тормоза, ручника, коробка передач и переключение камеры доступны во время поездки.</p></div>
+        </section>
 
-      <div class="balance-menu">
-        <span>ТВОИ ДЕНЬГИ</span>
-        <b id="menuMoney">10 000 $</b>
-      </div>
-      <button class="garage-action" id="sellCarBtn">ПРОДАТЬ ВЫБРАННЫЙ АВТОМОБИЛЬ</button>
-
-      <button class="primary-btn" id="playBtn">
-        НАЧАТЬ ИГРУ <span>➜</span>
-      </button>
-
-      <div class="start-foot">
-        <i></i> РЕЖИМ СВОБОДНОГО ВОЖДЕНИЯ
-      </div>
+        <section class="menu-content" data-menu-panel="profile">
+          <div class="section-heading"><div><div class="menu-title">ВОДИТЕЛЬ</div><h2>Твой профиль</h2></div></div>
+          <label class="name-label" for="playerName">ИМЯ ВОДИТЕЛЯ</label>
+          <input id="playerName" maxlength="18" value="Driver">
+          <div class="profile-stat"><span>БАЛАНС</span><b id="profileMoney">$10 000</b></div>
+          <div class="profile-stat"><span>СОХРАНЕНИЕ</span><b>НА ЭТОМ УСТРОЙСТВЕ</b></div>
+        </section>
+        <footer class="menu-footer"><span>DRIVE CITY ONLINE</span><span>BUILD 0.9 • MOBILE</span></footer>
+      </main>
     </div>
+  </div>
+
+  <div class="boot-loader" id="bootLoader">
+    <div class="boot-background" id="bootBackground"></div><div class="boot-overlay"></div>
+    <div class="boot-top"><b>DRIVE CITY <em>ONLINE</em></b><span>OPEN WORLD SIMULATOR</span></div>
+    <div class="boot-bottom"><div class="boot-kicker">ЗАГРУЗКА ГОРОДА</div><h2 id="bootTitle">ГОТОВЬСЯ К ПОЕЗДКЕ</h2><div class="boot-progress"><i id="bootProgress"></i></div><div class="boot-progress-row"><span id="bootStatus">ПОДГОТОВКА МИРА…</span><b id="bootPercent">0%</b></div><div class="boot-dots"><i></i><i></i><i></i></div></div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -199,6 +202,22 @@
         }, 100);
       });
     });
+  </script>
+  <script>
+    (function(){
+      var slides=[
+        {image:"https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1800&q=85",title:"ГОРОД ПРОСЫПАЕТСЯ",status:"ЗАГРУЗКА ГОРОДСКИХ УЛИЦ"},
+        {image:"https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1800&q=85",title:"НОЧЬ ПРИШЛА В ГОРОД",status:"ПОДГОТОВКА ОСВЕЩЕНИЯ"},
+        {image:"https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1800&q=85",title:"ВРЕМЯ ВЫБРАТЬ МАШИНУ",status:"ЗАГРУЗКА ГАРАЖА"}
+      ];
+      var boot=document.getElementById("bootLoader"),bg=document.getElementById("bootBackground"),title=document.getElementById("bootTitle"),status=document.getElementById("bootStatus"),bar=document.getElementById("bootProgress"),pct=document.getElementById("bootPercent"),slideNo=document.getElementById("heroSlideNo");
+      var current=0,progress=0;
+      function showSlide(n){current=n%slides.length; if(bg){bg.style.backgroundImage="url('"+slides[current].image+"')";} if(title)title.textContent=slides[current].title; if(status)status.textContent=slides[current].status; if(slideNo)slideNo.textContent="0"+(current+1);}
+      showSlide(0);
+      var rotate=setInterval(function(){showSlide(current+1)},2600);
+      var tick=setInterval(function(){progress=Math.min(100,progress+4);if(bar)bar.style.width=progress+"%";if(pct)pct.textContent=progress+"%";if(progress>=100){clearInterval(tick);setTimeout(function(){if(boot){boot.classList.add("boot-done");setTimeout(function(){boot.remove();clearInterval(rotate)},650)}},250)}},85);
+      document.querySelectorAll("[data-menu-tab]").forEach(function(btn){btn.addEventListener("click",function(){var name=btn.dataset.menuTab;document.querySelectorAll("[data-menu-tab]").forEach(function(b){b.classList.toggle("active",b===btn)});document.querySelectorAll("[data-menu-panel]").forEach(function(p){p.classList.toggle("active",p.dataset.menuPanel===name)});});});
+    })();
   </script>
   <script type="module" src="./game.js"></script>
 </body>
