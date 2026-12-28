@@ -486,12 +486,15 @@ function loadPriora() {
   tryLoad(0);
 }
 
-// ТРАФИК: ВСЕ МАШИНЫ ДВИЖУТСЯ В ОДНОМ НАПРАВЛЕНИИ (+Z)
+// ДВУСТОРОННИЙ ТРАФИК: ПРАВАЯ И ЛЕВАЯ ПОЛОСЫ ИМЕЮТ РАЗНЫЕ НАПРАВЛЕНИЯ
 for (let i = 0; i < 8; i++) {
   const car = createCar([0x222222, 0x174b9b, 0x9c2020, 0xeeeeee][i % 4]);
-  const laneX = i % 2 === 0 ? -4.1 : 4.1;
-  car.position.set(laneX, 0, -45 - i * 27);
-  traffic.push({ mesh: car, speed: 7 + (i % 3) * 1.4, laneX });
+  const direction = i % 2 === 0 ? 1 : -1;
+  const laneX = direction === 1 ? -4.1 : 4.1;
+  const startZ = direction === 1 ? -48 - Math.floor(i / 2) * 48 : 48 + Math.floor(i / 2) * 48;
+  car.position.set(laneX, 0, startZ);
+  car.rotation.y = direction === 1 ? 0 : Math.PI;
+  traffic.push({ mesh: car, speed: 7 + (i % 3) * 1.4, laneX, direction });
 }
 
 // ПЕРСОНАЖ
@@ -638,28 +641,38 @@ bindButton("gasBtn", "gas");
 bindButton("brakeBtn", "brake");
 
 const steeringWheel = document.getElementById("steeringWheel");
+let wheelStartPointerAngle = 0;
+let wheelStartSteeringAngle = 0;
+function pointerAngleOnWheel(e) {
+  const rect = steeringWheel.getBoundingClientRect();
+  return Math.atan2(e.clientY - (rect.top + rect.height / 2), e.clientX - (rect.left + rect.width / 2)) * 180 / Math.PI;
+}
+function angleDifference(a, b) {
+  let d = a - b;
+  while (d > 180) d -= 360;
+  while (d < -180) d += 360;
+  return d;
+}
 if (steeringWheel) {
   steeringWheel.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     steeringPointer = e.pointerId;
-    steeringStartX = e.clientX;
-    steeringStartAngle = steeringAngle;
+    wheelStartPointerAngle = pointerAngleOnWheel(e);
+    wheelStartSteeringAngle = steeringAngle;
     steeringWheel.setPointerCapture(e.pointerId);
   });
   steeringWheel.addEventListener("pointermove", (e) => {
     if (steeringPointer !== e.pointerId) return;
-    steeringAngle = THREE.MathUtils.clamp(steeringStartAngle + (e.clientX - steeringStartX) * 1.15, -150, 150);
+    const turn = angleDifference(pointerAngleOnWheel(e), wheelStartPointerAngle);
+    steeringAngle = THREE.MathUtils.clamp(wheelStartSteeringAngle + turn, -135, 135);
     steeringWheel.style.transform = "rotate(" + steeringAngle + "deg)";
-    keys.left = steeringAngle < -12;
-    keys.right = steeringAngle > 12;
+    keys.left = steeringAngle < -8;
+    keys.right = steeringAngle > 8;
   });
-  const releaseWheel = () => {
-    steeringPointer = null;
-    keys.left = false;
-    keys.right = false;
-  };
+  const releaseWheel = () => { steeringPointer = null; };
   steeringWheel.addEventListener("pointerup", releaseWheel);
   steeringWheel.addEventListener("pointercancel", releaseWheel);
+  steeringWheel.addEventListener("lostpointercapture", releaseWheel);
 }
 const gearButtons = document.querySelectorAll("[data-gear]");
 gearButtons.forEach((button) => button.addEventListener("click", () => {
@@ -833,12 +846,24 @@ function animate() {
       speed = 0;
     }
 
+    // Руль плавно возвращается в центр после отпускания пальца.
+    if (steeringPointer === null) {
+      steeringAngle = THREE.MathUtils.damp(steeringAngle, 0, 5, dt);
+      if (Math.abs(steeringAngle) < 0.6) steeringAngle = 0;
+      steeringWheel?.style.setProperty("transform", "rotate(" + steeringAngle + "deg)");
+      keys.left = steeringAngle < -8;
+      keys.right = steeringAngle > 8;
+    }
+
+    // Встречный поток едет по соседней полосе в обратную сторону.
     for (const t of traffic) {
-      t.mesh.position.z += t.speed * dt;
+      t.mesh.position.z += t.speed * t.direction * dt;
       t.mesh.position.x += (t.laneX - t.mesh.position.x) * Math.min(1, dt * 2);
-      t.mesh.rotation.y = 0;
-      if (t.mesh.position.z > activeCar.position.z + 60) {
-        t.mesh.position.z = activeCar.position.z - 190 - Math.random() * 45;
+      t.mesh.rotation.y = t.direction === 1 ? 0 : Math.PI;
+      if (t.direction === 1 && t.mesh.position.z > activeCar.position.z + 65) {
+        t.mesh.position.z = activeCar.position.z - 210 - Math.random() * 45;
+      } else if (t.direction === -1 && t.mesh.position.z < activeCar.position.z - 65) {
+        t.mesh.position.z = activeCar.position.z + 210 + Math.random() * 45;
       }
     }
 
