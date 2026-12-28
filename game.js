@@ -347,8 +347,29 @@ function createCar(color = 0x202020) {
     color: 0x172b38, metalness: 0.4, roughness: 0.18
   });
 
+  // Скульптурный кузов, капот, крыша и остекление
   box(2.05, 0.65, 4.5, paint, 0, 0.8, 0, car);
+  box(1.92, 0.12, 1.25, paint, 0, 1.12, 1.48, car);
+  box(1.92, 0.12, 1.05, paint, 0, 1.12, -1.55, car);
   box(1.7, 0.75, 2.1, glass, 0, 1.48, -0.15, car);
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x171b1e, metalness: 0.72, roughness: 0.28 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0x9ca6aa, metalness: 0.9, roughness: 0.2 });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0xb51f20, emissive: 0x3a0505 });
+  // Передний и задний бамперы, решётка радиатора
+  box(1.98, 0.2, 0.18, trimMat, 0, 0.55, 2.27, car);
+  box(1.98, 0.2, 0.18, trimMat, 0, 0.55, -2.27, car);
+  box(0.72, 0.24, 0.045, chromeMat, 0, 0.82, 2.37, car);
+  box(0.5, 0.28, 0.045, trimMat, 0, 0.83, 2.40, car);
+  // Боковые окна и зеркала
+  for (const side of [-1, 1]) {
+    box(0.06, 0.48, 1.45, glass, side * 0.87, 1.55, -0.18, car);
+    box(0.22, 0.13, 0.28, trimMat, side * 1.08, 1.35, 0.78, car);
+    box(0.08, 0.08, 0.1, chromeMat, side * 1.19, 1.36, 0.78, car);
+  }
+  // Задние фонари и боковые молдинги
+  box(0.48, 0.24, 0.06, tailMat, -0.68, 0.92, -2.31, car);
+  box(0.48, 0.24, 0.06, tailMat, 0.68, 0.92, -2.31, car);
+  box(1.55, 0.07, 0.06, chromeMat, 0, 0.63, -2.38, car);
 
   const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
   const rimMat = new THREE.MeshStandardMaterial({
