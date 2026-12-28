@@ -65,15 +65,15 @@ function addCollider(x, z, halfX, halfZ) {
 }
 
 // ГОРОД
-box(500, 0.2, 500, grassMat, 0, -0.2, 0);
-box(18, 0.12, 500, roadMat, 0, 0, 0);
+box(900, 0.2, 900, grassMat, 0, -0.2, 0);
+box(18, 0.12, 900, roadMat, 0, 0, 0);
 
 const lineMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
-for (let z = -240; z < 250; z += 12) {
+for (let z = -440; z < 450; z += 12) {
   box(0.22, 0.03, 5, lineMat, 0, 0.08, z);
 }
 
-for (let z = -210; z <= 210; z += 24) {
+for (let z = -410; z <= 410; z += 24) {
   for (const side of [-1, 1]) {
     const w = 12 + Math.random() * 7;
     const d = 14 + Math.random() * 8;
@@ -268,7 +268,7 @@ function addDistrictBuilding(x, z, w, d, h, color) {
 for (const side of [-1, 1]) {
   box(3.2, 0.16, 500, sidewalkMat, side * 11.7, 0.08, 0);
   box(0.28, 0.22, 500, curbMat, side * 9.95, 0.1, 0);
-  for (let z = -228; z <= 228; z += 32) {
+  for (let z = -428; z <= 428; z += 32) {
     addStreetLamp(side * 13.7, z);
   }
   for (let z = -216; z <= 216; z += 48) {
@@ -286,8 +286,8 @@ for (const z of [-180, -90, 0, 90, 180]) {
 
 // ЧЕТЫРЕ ПРОДОЛЬНЫЕ УЛИЦЫ В ЖИЛЫХ РАЙОНАХ
 for (const side of [-1, 1]) {
-  for (const roadX of [78, 158, 238]) {
-    cityRoad(side * roadX, 0, 11, 480);
+  for (const roadX of [78, 158, 238, 318, 398]) {
+    cityRoad(side * roadX, 0, 11, 880);
     // прерывистая разметка
     for (let z = -232; z <= 232; z += 18) {
       box(0.18, 0.035, 6, asphaltLineMat, side * roadX, 0.105, z);
@@ -295,7 +295,7 @@ for (const side of [-1, 1]) {
   }
 
   // Поперечные улицы и перекрёстки
-  for (const crossZ of [-200, -120, -40, 40, 120, 200]) {
+  for (const crossZ of [-400, -300, -200, -100, 0, 100, 200, 300, 400]) {
     cityRoad(side * 158, crossZ, 165, 11);
     for (let x = 82; x <= 235; x += 8) {
       box(0.7, 0.035, 0.18, asphaltLineMat, side * x, 0.105, crossZ);
@@ -304,7 +304,7 @@ for (const side of [-1, 1]) {
 
   // Кварталы с домами, магазинами и небольшими зелёными зонами
   for (const xBase of [112, 192]) {
-    for (const zBase of [-160, -80, 0, 80, 160]) {
+    for (const zBase of [-360, -280, -200, -120, -40, 40, 120, 200, 280, 360]) {
       const x = side * (xBase + (Math.random() - 0.5) * 8);
       const z = zBase + (Math.random() - 0.5) * 9;
       const w = 23 + Math.random() * 9;
@@ -320,7 +320,7 @@ for (const side of [-1, 1]) {
   }
 
   // Фонари вдоль дорог
-  for (let z = -210; z <= 210; z += 42) {
+  for (let z = -410; z <= 410; z += 42) {
     addStreetLamp(side * 69, z);
     addStreetLamp(side * 167, z + 12);
   }
@@ -573,7 +573,120 @@ person.add(head);
 person.position.set(11, 0, 5);
 scene.add(person);
 
+
 const personCollider = { x: 11, z: 5, radius: 0.8 };
+
+// РАСШИРЕНИЕ ГОРОДА: дополнительные кварталы с готовыми PBR GLB-моделями.
+// Все внешние модели ниже опубликованы под CC0; текстуры находятся внутри GLB.
+function loadGLB(url) {
+  return new Promise((resolve, reject) => {
+    loader.load(url, (gltf) => resolve(gltf.scene), undefined, reject);
+  });
+}
+function prepareCityModel(source, targetHeight) {
+  const model = source.clone(true);
+  model.updateMatrixWorld(true);
+  const initialBounds = new THREE.Box3().setFromObject(model);
+  const initialSize = initialBounds.getSize(new THREE.Vector3());
+  if (!initialSize.y) return model;
+  model.scale.setScalar(targetHeight / initialSize.y);
+  model.updateMatrixWorld(true);
+  const scaledBounds = new THREE.Box3().setFromObject(model);
+  model.position.y -= scaledBounds.min.y;
+  model.traverse((node) => {
+    if (node.isMesh) {
+      node.castShadow = true;
+      node.receiveShadow = true;
+    }
+  });
+  return model;
+}
+function addAssetCopies(source, positions, targetHeight, kind) {
+  for (const p of positions) {
+    const model = prepareCityModel(source, targetHeight);
+    model.position.set(p.x, 0, p.z);
+    model.rotation.y = p.rotation || 0;
+    scene.add(model);
+    if (kind === "building") {
+      addCollider(p.x, p.z, p.halfX || 11, p.halfZ || 9);
+    } else if (kind === "parked-car") {
+      colliders.push({ x: p.x, z: p.z, halfX: 2.7, halfZ: 1.35 });
+    }
+  }
+}
+async function loadRealisticCityAssets() {
+  const sources = {
+    apartment: "https://mint.gg/free-3d-models/download/apartment-tower-block.glb",
+    house: "https://mint.gg/free-3d-models/download/10-marla-house.glb",
+    building: "https://mint.gg/free-3d-models/download/realistic-city-building.glb",
+    car: "https://mint.gg/free-3d-models/download/black-city-taxi.glb",
+    person: "https://mint.gg/free-3d-models/download/realistic-person.glb"
+  };
+  const results = await Promise.allSettled(Object.entries(sources).map(async ([key, url]) => [key, await loadGLB(url)]));
+  const assets = {};
+  for (const result of results) {
+    if (result.status === "fulfilled") assets[result.value[0]] = result.value[1];
+    else console.warn("Не удалось загрузить один из внешних GLB-ассетов:", result.reason);
+  }
+
+  // Новые жилые кварталы: отдельные дома и многоэтажные советские/современные блоки.
+  const apartments = [];
+  const houses = [];
+  const shops = [];
+  for (const side of [-1, 1]) {
+    for (const z of [-330, -220, -110, 0, 110, 220, 330]) {
+      apartments.push({ x: side * 365, z, halfX: 9, halfZ: 8 });
+      houses.push({ x: side * 285, z: z + 48, rotation: side < 0 ? Math.PI : 0, halfX: 8, halfZ: 8 });
+      if (z % 220 === 0) shops.push({ x: side * 445, z: z + 15, halfX: 9, halfZ: 8 });
+    }
+  }
+  if (assets.apartment) addAssetCopies(assets.apartment, apartments, 31, "building");
+  if (assets.house) addAssetCopies(assets.house, houses, 12, "building");
+  if (assets.building) addAssetCopies(assets.building, shops, 20, "building");
+
+  // Реальные автомобили в потоке NPC: заменяем процедурные заглушки готовой GLB-моделью.
+  if (assets.car) {
+    const carBounds = new THREE.Box3().setFromObject(assets.car);
+    const carSize = carBounds.getSize(new THREE.Vector3());
+    const carScale = 4.8 / Math.max(carSize.z, carSize.x);
+    for (const trafficCar of traffic) {
+      const replacement = assets.car.clone(true);
+      replacement.scale.setScalar(carScale);
+      replacement.position.copy(trafficCar.mesh.position);
+      replacement.rotation.copy(trafficCar.mesh.rotation);
+      replacement.traverse((node) => {
+        if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
+      });
+      scene.remove(trafficCar.mesh);
+      scene.add(replacement);
+      trafficCar.mesh = replacement;
+    }
+
+    // Припаркованные автомобили возле жилых домов.
+    const parked = [];
+    for (const side of [-1, 1]) {
+      for (const z of [-270, -160, -50, 60, 170, 280]) {
+        parked.push({ x: side * 305, z, rotation: side < 0 ? Math.PI / 2 : -Math.PI / 2 });
+      }
+    }
+    addAssetCopies(assets.car, parked, 4.8, "parked-car");
+  }
+
+  // Пешеходы на тротуарах. Модель статичная, без цикла ходьбы.
+  if (assets.person) {
+    person.visible = false;
+    const pedestrians = [];
+    for (const side of [-1, 1]) {
+      for (const z of [-290, -170, -50, 70, 190, 310]) {
+        pedestrians.push({ x: side * 300, z, rotation: side < 0 ? Math.PI / 2 : -Math.PI / 2 });
+      }
+    }
+    addAssetCopies(assets.person, pedestrians, 1.85, "pedestrian");
+  }
+  console.info("Загрузка городских GLB завершена:", Object.keys(assets));
+}
+loadRealisticCityAssets().catch((error) => console.warn("GLB city assets:", error));
+
 
 // СТОЛКНОВЕНИЯ
 function blocked(x, z) {
