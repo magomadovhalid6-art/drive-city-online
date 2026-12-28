@@ -79,7 +79,21 @@
       <div class="start-logo">D<span>C</span></div>
       <div class="eyebrow">OPEN WORLD DRIVING SIMULATOR</div>
       <h1>ТВОЙ ГОРОД.<br><em>ТВОИ ПРАВИЛА.</em></h1>
-      <p>Выбери автомобиль и город перед началом игры.</p>
+      <p>Выбери режим, автомобиль и город перед началом игры.</p>
+      <div class="menu-title">ИГРОВЫЕ РЕЖИМЫ</div>
+      <div class="mode-grid">
+        <button class="mode-choice selected" data-mode="single"><b>ОДИНОЧНАЯ ИГРА</b><small>Свободное вождение</small></button>
+        <button class="mode-choice" data-mode="tuning"><b>ТЮНИНГ</b><small>Цвет и стиль машины</small></button>
+        <button class="mode-choice" data-mode="shop"><b>АВТОСАЛОН</b><small>Покупка автомобилей</small></button>
+        <button class="mode-choice" data-mode="online"><b>ОНЛАЙН</b><small>Сетевой режим — скоро</small></button>
+      </div>
+      <div class="paint-panel" id="paintPanel" hidden>
+        <div class="menu-title">ЦВЕТ КУЗОВА</div>
+        <div class="paint-row">
+          <button data-paint="0x111315">ЧЁРНЫЙ</button><button data-paint="0xe7e7e2">БЕЛЫЙ</button><button data-paint="0x9d1820">КРАСНЫЙ</button><button data-paint="0x263e70">СИНИЙ</button>
+        </div>
+      </div>
+      <div class="asset-status" id="assetStatus">ЗАГРУЗКА 3D-АССЕТОВ…</div>
 
       <label class="name-label" for="playerName">ИМЯ ВОДИТЕЛЯ</label>
       <input id="playerName" maxlength="18" value="Driver">
