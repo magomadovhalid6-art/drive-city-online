@@ -634,8 +634,8 @@ function addAssetCopies(source, positions, targetHeight, kind) {
 }
 async function loadRealisticCityAssets() {
   const sources = {
-    apartment: "https://mint.gg/free-3d-models/download/apartment-tower-block.glb",
-    house: "https://mint.gg/free-3d-models/download/10-marla-house.glb",
+    apartment: "https://mint.gg/free-3d-models/download/modern-apartment-building.glb",
+    house: "https://mint.gg/free-3d-models/download/realistic-house.glb",
     building: "https://mint.gg/free-3d-models/download/realistic-city-building.glb",
     car: "https://mint.gg/free-3d-models/download/black-car.glb",
     person: "https://mint.gg/free-3d-models/download/realistic-person.glb"
@@ -660,8 +660,8 @@ async function loadRealisticCityAssets() {
       if (z % 220 === 0) shops.push({ x: side * 68, z: z + 15, halfX: 9, halfZ: 8 });
     }
   }
-  if (assets.apartment) addAssetCopies(assets.apartment, apartments, 34, "building");
-  if (assets.house) addAssetCopies(assets.house, houses, 14, "building");
+  if (assets.apartment) addAssetCopies(assets.apartment, apartments, 32, "building");
+  if (assets.house) addAssetCopies(assets.house, houses, 12, "building");
   if (assets.building) addAssetCopies(assets.building, shops, 20, "building");
 
   // Реальные автомобили в потоке NPC: заменяем процедурные заглушки готовой GLB-моделью.
