@@ -26,7 +26,8 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.domElement.style.display = "block";
 mount.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x526070, 2));
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0x526070, 2);
+scene.add(hemiLight);
 
 const sun = new THREE.DirectionalLight(0xfff0d8, 3);
 sun.position.set(-60, 100, 50);
@@ -769,6 +770,102 @@ if (lightsBtn) {
   });
 }
 
+
+// ВЫБОР КАРТЫ — карточки меню меняют активный город и окружение.
+let selectedMap = "moscow";
+const mapThemes = {
+  moscow: { label: "МОСКВА", sky: 0x9bbbd0, fog: 0x9bbbd0, ground: 0x55764c, sun: 0xfff0d8, intensity: 3 },
+  grozny: { label: "ГРОЗНЫЙ", sky: 0xb7c9d2, fog: 0xb7c9d2, ground: 0x657b4d, sun: 0xffe6c4, intensity: 3.1 },
+  dubai: { label: "ДУБАЙ", sky: 0xe7b98a, fog: 0xe7b98a, ground: 0xb69a69, sun: 0xffd49a, intensity: 3.4 }
+};
+const mapChoices = document.getElementById("mapChoices");
+function applyMap(mapId) {
+  const theme = mapThemes[mapId] || mapThemes.moscow;
+  selectedMap = mapId in mapThemes ? mapId : "moscow";
+  scene.background.setHex(theme.sky);
+  scene.fog.color.setHex(theme.fog);
+  grassMat.color.setHex(theme.ground);
+  sun.color.setHex(theme.sun);
+  sun.intensity = theme.intensity;
+  const mapLabel = document.getElementById("mapName");
+  if (mapLabel) mapLabel.textContent = theme.label;
+  if (mapChoices) mapChoices.querySelectorAll("[data-map]").forEach((button) => {
+    button.classList.toggle("selected", button.dataset.map === selectedMap);
+  });
+}
+if (mapChoices) {
+  mapChoices.querySelectorAll("[data-map]").forEach((button) => {
+    button.addEventListener("click", () => {
+      applyMap(button.dataset.map);
+      showToast("КАРТА ВЫБРАНА: " + mapThemes[selectedMap].label);
+    });
+  });
+}
+applyMap("moscow");
+
+// ПОГОДА: солнце, дождь и снег.
+let weatherMode = "sun";
+let weatherPoints = null;
+let weatherPositions = null;
+let weatherSpeeds = null;
+function createWeatherParticles() {
+  const count = 520;
+  const geometry = new THREE.BufferGeometry();
+  weatherPositions = new Float32Array(count * 3);
+  weatherSpeeds = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    weatherPositions[i * 3] = (Math.random() - 0.5) * 90;
+    weatherPositions[i * 3 + 1] = Math.random() * 34;
+    weatherPositions[i * 3 + 2] = (Math.random() - 0.5) * 110;
+    weatherSpeeds[i] = 10 + Math.random() * 18;
+  }
+  geometry.setAttribute("position", new THREE.BufferAttribute(weatherPositions, 3));
+  const material = new THREE.PointsMaterial({ color: 0xeaf5ff, size: 0.14, transparent: true, opacity: 0.8, sizeAttenuation: true });
+  weatherPoints = new THREE.Points(geometry, material);
+  weatherPoints.visible = false;
+  scene.add(weatherPoints);
+}
+createWeatherParticles();
+function setWeather(mode) {
+  weatherMode = mode;
+  const button = document.getElementById("weatherBtn");
+  const modes = {
+    sun: { icon: "☀", label: "СОЛНЕЧНО", sky: 0x9bbbd0, fog: 0x9bbbd0, particles: false, color: 0xfff0d8, intensity: 3 },
+    rain: { icon: "🌧", label: "ДОЖДЬ", sky: 0x657987, fog: 0x657987, particles: true, color: 0xc5d5e2, intensity: 1.45 },
+    snow: { icon: "❄", label: "СНЕГ", sky: 0x9aaebc, fog: 0x9aaebc, particles: true, color: 0xeaf5ff, intensity: 1.9 }
+  };
+  const cfg = modes[mode] || modes.sun;
+  if (button) { button.textContent = cfg.icon; button.setAttribute("aria-label", "Погода: " + cfg.label); }
+  scene.background.setHex(cfg.sky);
+  scene.fog.color.setHex(cfg.fog);
+  sun.color.setHex(cfg.color);
+  sun.intensity = cfg.intensity;
+  weatherPoints.visible = cfg.particles;
+  weatherPoints.material.color.setHex(mode === "rain" ? 0x9ebbd0 : 0xffffff);
+  weatherPoints.material.size = mode === "rain" ? 0.075 : 0.19;
+  weatherPoints.material.opacity = mode === "rain" ? 0.65 : 0.9;
+  showToast("ПОГОДА: " + cfg.label);
+}
+function updateWeather(dt) {
+  if (!weatherPoints || !weatherPoints.visible || !started) return;
+  const pos = weatherPoints.geometry.attributes.position.array;
+  for (let i = 0; i < weatherSpeeds.length; i++) {
+    pos[i * 3 + 1] -= weatherSpeeds[i] * dt * (weatherMode === "snow" ? 0.28 : 1.7);
+    if (weatherMode === "snow") pos[i * 3] += Math.sin((pos[i * 3 + 2] + i) * 0.05) * dt * 1.5;
+    if (pos[i * 3 + 1] < 0) {
+      pos[i * 3] = (Math.random() - 0.5) * 90;
+      pos[i * 3 + 1] = 28 + Math.random() * 8;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 110;
+    }
+  }
+  weatherPoints.position.set(activeCar.position.x, 0, activeCar.position.z);
+  weatherPoints.geometry.attributes.position.needsUpdate = true;
+}
+const weatherBtn = document.getElementById("weatherBtn");
+if (weatherBtn) weatherBtn.addEventListener("click", () => {
+  setWeather(weatherMode === "sun" ? "rain" : weatherMode === "rain" ? "snow" : "sun");
+});
+
 // РАЗМЕР ЭКРАНА: iPhone Safari + поворот устройства
 function resize() {
   const rect = mount.getBoundingClientRect();
@@ -798,6 +895,7 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.04);
 
   if (started) {
+    updateWeather(dt);
     if (keys.gas && gearMode === "D") speed = Math.min(speed + 12 * dt, 32);
     else if (keys.gas && gearMode === "R") speed = Math.max(speed - 7 * dt, -8);
     else if (keys.brake) speed = Math.abs(speed) > 0.8 ? speed - Math.sign(speed) * 22 * dt : 0;
@@ -805,7 +903,7 @@ function animate() {
 
     const steeringPower = Math.min(Math.abs(speed) / 7, 1);
     // +Z — направление вперёд; отрицательный heading уводит автомобиль влево.
-    const steerInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const steerInput = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
     heading += steerInput * 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
 
     const forward = new THREE.Vector3(
