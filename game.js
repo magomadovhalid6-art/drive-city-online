@@ -90,6 +90,143 @@ for (let z = -210; z <= 210; z += 24) {
   }
 }
 
+
+// РАСШИРЕННЫЙ ГОРОД: РАЙОНЫ, ПЕРЕКРЁСТКИ, ТРОТУАРЫ И ФОНАРИ
+const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xaaa9a1, roughness: 0.95 });
+const curbMat = new THREE.MeshStandardMaterial({ color: 0x686b6d });
+const asphaltLineMat = new THREE.MeshStandardMaterial({ color: 0xe8dfb8 });
+const lampPoleMat = new THREE.MeshStandardMaterial({ color: 0x252a2d, metalness: 0.65, roughness: 0.4 });
+const lampGlowMat = new THREE.MeshStandardMaterial({ color: 0xffe6ad, emissive: 0x8b6b32, emissiveIntensity: 0.55 });
+const parkMat = new THREE.MeshStandardMaterial({ color: 0x416b3d });
+const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x59402b });
+const treeLeafMats = [
+  new THREE.MeshStandardMaterial({ color: 0x315d35 }),
+  new THREE.MeshStandardMaterial({ color: 0x477b40 }),
+  new THREE.MeshStandardMaterial({ color: 0x62864a })
+];
+
+function cityRoad(x, z, width, depth) {
+  box(width, 0.13, depth, roadMat, x, 0.015, z);
+  // бордюры по краям дороги
+  for (const side of [-1, 1]) {
+    box(0.42, 0.22, depth, curbMat, x + side * (width / 2 + 0.22), 0.09, z);
+    box(2.4, 0.16, depth, sidewalkMat, x + side * (width / 2 + 1.55), 0.11, z);
+  }
+}
+
+function addStreetLamp(x, z) {
+  const pole = new THREE.Group();
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 5.5, 8), lampPoleMat);
+  stem.position.y = 2.75;
+  pole.add(stem);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.1, 0.1), lampPoleMat);
+  arm.position.set(0.48, 5.35, 0);
+  pole.add(arm);
+  const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.16, 0.3), lampGlowMat);
+  bulb.position.set(0.88, 5.23, 0);
+  pole.add(bulb);
+  pole.position.set(x, 0, z);
+  scene.add(pole);
+}
+
+function addCityTree(x, z, scale = 1) {
+  const tree = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 2.2, 7), treeTrunkMat);
+  trunk.position.y = 1.1;
+  tree.add(trunk);
+  const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35, 1), treeLeafMats[Math.floor(Math.random() * treeLeafMats.length)]);
+  crown.position.y = 2.75;
+  crown.scale.set(1, 1.18, 1);
+  tree.add(crown);
+  tree.position.set(x, 0, z);
+  tree.scale.setScalar(scale);
+  scene.add(tree);
+}
+
+function addDistrictBuilding(x, z, w, d, h, color) {
+  const wall = new THREE.MeshStandardMaterial({ color, roughness: 0.88 });
+  const building = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wall);
+  body.position.y = h / 2;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  building.add(body);
+
+  const roof = new THREE.Mesh(
+    new THREE.BoxGeometry(w + 0.5, 0.45, d + 0.5),
+    new THREE.MeshStandardMaterial({ color: 0x55565a, roughness: 0.9 })
+  );
+  roof.position.y = h + 0.22;
+  building.add(roof);
+
+  const rows = Math.max(2, Math.floor(h / 4.2));
+  const cols = Math.max(2, Math.floor(w / 4.2));
+  const windowGeo = new THREE.BoxGeometry(1.35, 1.55, 0.09);
+  const frontZ = -d / 2 - 0.055;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const win = new THREE.Mesh(windowGeo, windowMat);
+      win.position.set(-w / 2 + (col + 0.8) * w / (cols + 0.5), 2.5 + row * 4, frontZ);
+      building.add(win);
+    }
+  }
+  building.position.set(x, 0, z);
+  scene.add(building);
+  addCollider(x, z, w / 2 + 1.2, d / 2 + 1.2);
+}
+
+// ЧЕТЫРЕ ПРОДОЛЬНЫЕ УЛИЦЫ В ЖИЛЫХ РАЙОНАХ
+for (const side of [-1, 1]) {
+  for (const roadX of [78, 158, 238]) {
+    cityRoad(side * roadX, 0, 11, 480);
+    // прерывистая разметка
+    for (let z = -232; z <= 232; z += 18) {
+      box(0.18, 0.035, 6, asphaltLineMat, side * roadX, 0.105, z);
+    }
+  }
+
+  // Поперечные улицы и перекрёстки
+  for (const crossZ of [-200, -120, -40, 40, 120, 200]) {
+    cityRoad(side * 158, crossZ, 165, 11);
+    for (let x = 82; x <= 235; x += 8) {
+      box(0.7, 0.035, 0.18, asphaltLineMat, side * x, 0.105, crossZ);
+    }
+  }
+
+  // Кварталы с домами, магазинами и небольшими зелёными зонами
+  for (const xBase of [112, 192]) {
+    for (const zBase of [-160, -80, 0, 80, 160]) {
+      const x = side * (xBase + (Math.random() - 0.5) * 8);
+      const z = zBase + (Math.random() - 0.5) * 9;
+      const w = 23 + Math.random() * 9;
+      const d = 25 + Math.random() * 9;
+      const h = 16 + Math.random() * 34;
+      const colors = [0xc8bba6, 0xb6c0c0, 0xd0c7b8, 0xaaaeb4, 0xc5b6a4];
+      addDistrictBuilding(x, z, w, d, h, colors[Math.floor(Math.random() * colors.length)]);
+
+      // деревья вдоль кварталов
+      addCityTree(side * (xBase - 20), zBase - 19, 0.85);
+      addCityTree(side * (xBase + 20), zBase + 19, 0.9);
+    }
+  }
+
+  // Фонари вдоль дорог
+  for (let z = -210; z <= 210; z += 42) {
+    addStreetLamp(side * 69, z);
+    addStreetLamp(side * 167, z + 12);
+  }
+}
+
+// Небольшие площади и скверы между кварталами
+for (const side of [-1, 1]) {
+  for (const z of [-120, 120]) {
+    box(28, 0.12, 30, parkMat, side * 35, 0.02, z);
+    for (let i = 0; i < 5; i++) {
+      addCityTree(side * (25 + Math.random() * 20), z - 12 + Math.random() * 24, 0.75);
+    }
+  }
+}
+
 // ПРОЦЕДУРНАЯ МАШИНА ДЛЯ ДРУГИХ АВТОМОБИЛЕЙ
 function createCar(color = 0x202020) {
   const car = new THREE.Group();
