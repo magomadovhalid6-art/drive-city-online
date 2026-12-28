@@ -226,7 +226,100 @@ function showToast(message) {
   showToast.timer = setTimeout(() => el.style.opacity = 0, 1800);
 }
 
-// NETWORK STATUS: DEMO MODE
+// NETWORK STATUS: DEMO MODE // CITY TRAFFIC
+const trafficCars = [];
+const trafficColors = [0xe53935, 0xf2f2f2, 0x202830, 0xf5b82e, 0x2878d0, 0x43a047];
+
+function createTrafficCar(axis, lane, direction, position, color) {
+  const group = new THREE.Group();
+
+  const paint = new THREE.MeshStandardMaterial({
+    color,
+    metalness: 0.45,
+    roughness: 0.3
+  });
+
+  const windows = new THREE.MeshStandardMaterial({
+    color: 0x263b4a,
+    metalness: 0.2,
+    roughness: 0.2
+  });
+
+  cube(1.75, 0.65, 3.4, paint, 0, 0.75, 0, group);
+  cube(1.45, 0.65, 1.65, windows, 0, 1.35, -0.15, group);
+
+  for (const x of [-0.9, 0.9]) {
+    for (const z of [-1.05, 1.05]) {
+      const wheel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.35, 0.35, 0.2, 16),
+        darkMat
+      );
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(x, 0.4, z);
+      group.add(wheel);
+    }
+  }
+
+  if (axis === "x") group.rotation.y = direction > 0 ? Math.PI / 2 : -Math.PI / 2;
+
+  if (axis === "z") {
+    group.position.set(lane, 0, position);
+  } else {
+    group.position.set(position, 0, lane);
+  }
+
+  scene.add(group);
+
+  trafficCars.push({
+    group,
+    axis,
+    lane,
+    direction,
+    speed: 7 + Math.random() * 6
+  });
+}
+
+for (let i = 0; i < 12; i++) {
+  const lane = i % 2 === 0 ? -2.7 : 2.7;
+  const direction = i % 2 === 0 ? 1 : -1;
+  const axis = i < 6 ? "z" : "x";
+  const position = -210 + (i % 6) * 75;
+
+  createTrafficCar(
+    axis,
+    lane,
+    direction,
+    position,
+    trafficColors[i % trafficColors.length]
+  );
+}
+
+let trafficLastTime = 0;
+
+function trafficAnimation(time) {
+  requestAnimationFrame(trafficAnimation);
+
+  if (!trafficLastTime) trafficLastTime = time;
+  const dt = Math.min((time - trafficLastTime) / 1000, 0.05);
+  trafficLastTime = time;
+
+  for (const item of trafficCars) {
+    const p = item.group.position;
+
+    if (item.axis === "z") {
+      p.z += item.direction * item.speed * dt;
+      if (p.z > 240) p.z = -240;
+      if (p.z < -240) p.z = 240;
+    } else {
+      p.x += item.direction * item.speed * dt;
+      if (p.x > 240) p.x = -240;
+      if (p.x < -240) p.x = 240;
+    }
+  }
+}
+
+requestAnimationFrame(trafficAnimation);
+// END CITY TRAFFIC
 if ($("netText")) $("netText").textContent = "ДЕМО · БЕЗ СЕРВЕРА";
 if ($("netDot")) $("netDot").style.background = "#e5ad4a";
 if ($("playerCount")) $("playerCount").textContent = "1 PLAYER";
