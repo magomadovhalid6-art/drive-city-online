@@ -779,31 +779,6 @@ if ("ResizeObserver" in window) {
 }
 resize();
 
-// ПОЛНЫЙ ЭКРАН (поддержка зависит от браузера iPhone)
-const fullscreenBtn = document.createElement("button");
-fullscreenBtn.id = "fullscreenBtn";
-fullscreenBtn.type = "button";
-fullscreenBtn.textContent = "⛶";
-fullscreenBtn.setAttribute("aria-label", "Полный экран");
-fullscreenBtn.addEventListener("click", async () => {
-  try {
-    if (document.fullscreenElement) {
-      await document.exitFullscreen();
-    } else if (document.documentElement.requestFullscreen) {
-      await document.documentElement.requestFullscreen();
-      if (screen.orientation && screen.orientation.lock) {
-        try { await screen.orientation.lock("landscape"); } catch (_) {}
-      }
-    } else {
-      showToast("Для полного экрана: Safari → Поделиться → На экран Домой");
-    }
-  } catch (_) {
-    showToast("В Safari добавьте игру на экран Домой для полного экрана");
-  }
-});
-document.body.appendChild(fullscreenBtn);
-
-
 // ИГРОВОЙ ЦИКЛ
 function animate() {
   requestAnimationFrame(animate);
@@ -817,8 +792,9 @@ function animate() {
     else speed *= 0.985;
 
     const steeringPower = Math.min(Math.abs(speed) / 7, 1);
-    if (keys.left) heading -= 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
-    if (keys.right) heading += 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
+    // При виде из салона и сзади: поворот влево должен менять курс влево.
+    if (keys.left) heading += 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
+    if (keys.right) heading -= 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
 
     const forward = new THREE.Vector3(
       Math.sin(heading), 0, Math.cos(heading)
@@ -867,17 +843,16 @@ function animate() {
       }
     }
 
-    const cameraDistance = cameraMode === 0 ? 10 : 6;
+    // Камера от первого лица: уровень глаз водителя внутри салона.
     camera.position.set(
-      activeCar.position.x - Math.sin(heading) * cameraDistance,
-      cameraMode === 0 ? 6 : 3.5,
-      activeCar.position.z - Math.cos(heading) * cameraDistance
+      activeCar.position.x + Math.sin(heading) * 0.28,
+      1.48,
+      activeCar.position.z - Math.cos(heading) * 0.28
     );
-
     camera.lookAt(
-      activeCar.position.x,
-      1,
-      activeCar.position.z + 2
+      activeCar.position.x + Math.sin(heading) * 18,
+      1.42,
+      activeCar.position.z + Math.cos(heading) * 18
     );
 
     updateHUD();
