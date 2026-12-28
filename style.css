@@ -1083,3 +1083,8 @@ button {
 #leftBtn, #rightBtn { width:64px; height:64px; border-radius:50%; font-size:42px; line-height:1; touch-action:none; user-select:none; }
 @media(max-height:500px) { #leftBtn, #rightBtn { width:54px; height:54px; } }
 .steering-wheel, .camera-switch { display:none !important; }
+
+
+/* WEATHER CONTROL */
+#weatherBtn { font-size:19px; font-weight:800; display:grid; place-items:center; touch-action:manipulation; }
+#mapChoices .choice { cursor:pointer; }
