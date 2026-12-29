@@ -1,0 +1,11 @@
+name = "drive-city-online-server"
+main = "worker.js"
+compatibility_date = "2026-12-29"
+
+[[durable_objects.bindings]]
+name = "CITY_ROOMS"
+class_name = "CityRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CityRoom"]
