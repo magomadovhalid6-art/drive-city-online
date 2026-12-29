@@ -1241,6 +1241,22 @@ makeLandmarkTower(mapLandmarkGroups.grozny,582,-34,15,14,32,0xc0c6c6,false);
 makeLandmarkTower(mapLandmarkGroups.dubai,-620,-28,18,18,76,0x8db0bc,true);
 makeLandmarkTower(mapLandmarkGroups.dubai,-660,32,23,20,48,0xc3b69f,false);
 makeLandmarkTower(mapLandmarkGroups.dubai,-575,45,16,16,38,0xd1c2a8,false);
+// Зелёные зоны в новых районах: деревья и отдельные плотные участки 3D-травы.
+for(const z of [-105,-65,-25,25,65,105]){
+ addCityTree(560,z,0.95+Math.random()*.18);
+ addCityTree(690,z,0.9+Math.random()*.2);
+ addCityTree(-560,z,0.95+Math.random()*.18);
+ addCityTree(-700,z,0.9+Math.random()*.2);
+}
+const districtGrass=new THREE.InstancedMesh(bladeGeo,blades.material,2800);
+const grassDummy=new THREE.Object3D();let districtGrassIndex=0;
+for(const center of [{x:550,z:145},{x:690,z:-145},{x:-550,z:145},{x:-700,z:-145}])for(let i=0;i<700;i++){
+ grassDummy.position.set(center.x+(Math.random()-.5)*34,.12,center.z+(Math.random()-.5)*34);
+ grassDummy.rotation.y=Math.random()*Math.PI;const scale=.55+Math.random()*.9;
+ grassDummy.scale.set(scale,scale,scale);grassDummy.updateMatrix();
+ districtGrass.setMatrixAt(districtGrassIndex++,grassDummy.matrix);
+}
+districtGrass.count=districtGrassIndex;districtGrass.instanceMatrix.needsUpdate=true;scene.add(districtGrass);
 const mapSpawns={moscow:{x:0,z:0},grozny:{x:500,z:0},dubai:{x:-500,z:0}};
 const mapChoices = document.getElementById("mapChoices");
 function applyMap(mapId) {
