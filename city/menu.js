@@ -47,7 +47,7 @@ export function createMenu({p,avatar,save,showToast,preview,studio,network,selec
     const t=p.tunes[id],area=$('parts'),bar=$('categories');
     const before=area.parentNode.scrollTop;
     area.replaceChildren();bar.replaceChildren();
-    ['Мотор','Винилы','Кузов','Выхлоп'].forEach((label,i)=>button(bar,label,()=>{category=i;parts();area.parentNode.scrollTop=0},category===i));
+    ['Мотор','Винилы','Кузов','Выхлоп','Пневма'].forEach((label,i)=>button(bar,label,()=>{category=i;parts();area.parentNode.scrollTop=0},category===i));
     function set(key,value){t[key]=value;save();parts();specs()}
     function options(key,title,items){
       el('h3',area,title);
@@ -63,7 +63,29 @@ export function createMenu({p,avatar,save,showToast,preview,studio,network,selec
       }
       button(row,'Сброс',()=>set(key,key==='ink'?0xffffff:catalog[id].paint??null));
     }
-    if(!category||category===3){
+    function slider(key,title,min,max,unit){
+      const label=el('label',area,'','adjust');
+      const text=el('span',label,title),value=el('b',label,t[key]+' '+unit);
+      const input=el('input',label,'');
+      Object.assign(input,{type:'range',min,max,step:1,value:t[key]});
+      input.oninput=()=>{
+        t[key]=Number(input.value);value.textContent=t[key]+' '+unit;
+        if(category===4)t.ride='air';
+        if(key==='diameter'&&t.outlet==='auto')t.outlet='twins';
+        studio.adjust(t,key);save();
+      };
+      input.onchange=()=>{parts();specs()};
+    }
+    if(category===4){
+      el('h3',area,'Высота кузова');
+      const strip=el('div',area,'','row');
+      for(const [name,v] of [['Низко',-8],['Завод',0],['Выше',9]]){
+        button(strip,name,()=>{t.front=t.rear=v;set('ride','air')},t.ride==='air'&&t.front===v&&t.rear===v);
+      }
+      slider('front','Передняя ось',-8,10,'см');slider('rear','Задняя ось',-8,10,'см');
+      el('p',area,'Высота сохраняется для этой машины. На цельных моделях ход ограничен.');
+      options('slide','Помощь при заносе',[[0,'Стабильность'],[1,'Спорт'],[2,'Дрифт']]);
+    }else if(!category||category===3){
       for(const [key,title] of Object.entries(category===3?{exhaust:'Система выпуска'}:
         {engine:'Двигатель',ecu:'Прошивка ЭБУ',intake:'Впуск',turbo:'Наддув',brakes:'Тормоза',grip:'Шины',springs:'Жёсткость подвески'})){
         el('h3',area,title);
@@ -77,6 +99,8 @@ export function createMenu({p,avatar,save,showToast,preview,studio,network,selec
         });
       }
       if(category===3){
+        options('outlet','Расположение труб',[['auto','По системе'],['single','Одна слева'],['twins','Две по краям'],['quad','Четыре'],['center','Центр'],['oval','Овал']]);
+        slider('diameter','Диаметр',65,125,'мм');
         options('tips','Насадки',[['steel','Сталь'],['carbon','Карбон'],['titanium','Титан']]);
         el('p',area,'Спорт даёт +2,5% к базовой мощности, Трек даёт +5%. Звук меняется во время езды.');
       }
@@ -95,7 +119,7 @@ export function createMenu({p,avatar,save,showToast,preview,studio,network,selec
       });
       palette('paint','Цвет кузова');
       options('rims','Диски',[['sport','Серебро'],['dark','Чёрные']]);
-      options('ride','Подвеска',[['stock','Стандарт'],['low','Заниженная']]);
+      options('ride','Подвеска',[['stock','Стандарт'],['low','Заниженная'],['air','Пневма']]);
       options('glass','Стёкла',[['clear','Светлые'],['dark','Тонировка']]);
       options('spoiler','Спойлер',[[false,'Нет'],[true,'Спорт']]);
     }
@@ -189,6 +213,7 @@ export function createMenu({p,avatar,save,showToast,preview,studio,network,selec
   }
 
   function go(next){
+    if(next==='tune'&&page==='garage'&&p.owned.includes(id)){p.selected=id;save()}
     if(next==='online'){selectMode('online');next='play'}
     if(page==='network'&&next!=='network')network.close();
     page=next;sync();if(next==="play")refreshRoute();
@@ -212,6 +237,10 @@ export function createMenu({p,avatar,save,showToast,preview,studio,network,selec
       studio.open();
       if(next==='tune'){parts();$('parts').parentNode.scrollTop=0}else shelfUI();
       specs();
+    }else if(next==='home'){
+      studio.open(undefined,$('homeCar'));preview(p.selected);
+      $('homeSpec').textContent=performanceFor(p.selected,p.tunes[p.selected]).hp+' л. с.  /  '+Math.round(p.tunes[p.selected].fuel)+' л';
+      $('record').textContent='Рекорд дрифта   '+p.driftBest.toLocaleString('ru-RU');
     }else studio.close();
     if(page==='friends')friends();
     if(page==='network')network.setup();

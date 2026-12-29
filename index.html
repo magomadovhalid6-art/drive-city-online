@@ -4,9 +4,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#101820">
-  <title>Drive City Online 1.4</title>
-  <link rel="stylesheet" href="./style.css?v=1.4">
+  <title>Drive City Online 1.5</title>
+  <link rel="stylesheet" href="./style.css?v=1.5">
 </head>
 <body>
   <div id="game"></div>
@@ -19,7 +21,7 @@
     <div class="network">
       <i id="netDot"></i>
       <span id="netText">МОСКВА</span>
-      <span class="players" id="playerCount">1 PLAYER</span><button id="backBtn" type="button" title="Завершить поездку и вернуться в меню">МЕНЮ</button>
+      <span class="players" id="playerCount">1 PLAYER</span><button id="wide" aria-label="На весь экран">⛶</button><button id="backBtn" type="button" title="Завершить поездку и вернуться в меню">МЕНЮ</button>
     </div>
   </div>
 
@@ -30,7 +32,7 @@
       <div><b id="speed">0</b><small>км/ч</small></div>
     </div>
     <div id="tach"><div id="speedFill"></div></div>
-    <div class="instrumentRow"><b id="gear">D</b><span>Кузов</span><b id="carCondition">100%</b></div>
+    <div class="instrumentRow"><b id="gear">D</b><b id="fuel">55 л</b><b id="carCondition">100%</b></div>
   </section>
   <div class="right-stack">
     <button class="icon-btn glass" id="weatherBtn" aria-label="Сменить погоду">☀</button>
@@ -45,7 +47,8 @@
     <div class="world-map-window">
       <div class="world-map-header"><div><small>DRIVE CITY ONLINE</small><h2>КАРТА ГОРОДА</h2><p id="mapCoordinates">ВАША ПОЗИЦИЯ</p></div><button id="closeWorldMap" type="button" aria-label="Закрыть карту">×</button></div>
       <div class="world-map-canvas-wrap"><canvas id="worldMapCanvas" width="900" height="900"></canvas></div>
-      <div class="world-map-footer"><span style="color:#c8f169">▲ ВЫ</span><span style="color:#ffbd6b">● ТРАФИК</span><span style="color:#9fcdff">● МЕСТА</span></div>
+      <div class="world-map-footer"><span style="color:#c8f169">▲ ВЫ</span><span style="color:#ffbd6b">● ТРАФИК</span><span style="color:#9fcdff">● МАГАЗИНЫ</span><span style="color:#bbadff">● ДОМА</span></div>
+      <div class="credits">4 × 4 км · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors · ODbL</a></div>
     </div>
   </div>
   <div class="bottom-left">
@@ -99,16 +102,17 @@
     <header>
       <button id="home" aria-label="Главное меню"><svg viewBox="0 0 56 34" fill="currentColor"><path d="M12 2h7L7 32H0zm11 0h8L19 32h-8zm12 0h9q16 0 9 15t-19 15H23l3-7h9q6 0 10-8t-6-8h-7z"/></svg><strong>DRIVE <i>CITY</i></strong></button>
       <button id="goBack" data-go="home" hidden><i data-icon="left"></i> Назад</button>
-      <div class="grow"></div>
+      <div class="grow"></div><button id="expand" class="gearIcon" aria-label="Полный экран">⛶</button>
       <button class="user" data-go="avatar" aria-label="Персонаж"><i data-icon="user"></i><b id="nick"></b><span class="avatarLabel">Персонаж</span></button>
       <span class="cash"><em>₵</em><b id="cash"></b></span>
       <button data-go="settings" class="gearIcon" aria-label="Настройки"><i data-icon="gear"></i></button>
     </header>
     <section id="homePanel" data-page="home">
+      <div id="homeCar" aria-label="Вращать машину"></div>
       <div class="launch">
-        <div class="eyebrow"><i></i> СВОБОДНЫЙ МИР &nbsp; / &nbsp; 1.4</div>
-        <h1>DRIVE <em>CITY</em></h1>
-        <div class="onlineLabel">ONLINE</div>
+        <div class="eyebrow"><i></i> МОЙ ГАРАЖ &nbsp; / &nbsp; 1.5</div>
+        <h1 id="currentCar"></h1>
+        <div id="homeSpec"></div><small id="record"></small>
         <button data-go="play" class="cta">Играть <i data-icon="next"></i></button>
       </div>
       <footer>
@@ -118,17 +122,19 @@
           <button data-go="market"><i data-icon="shop"></i>Автосалон</button>
           <button data-go="friends"><i data-icon="group"></i>Друзья</button>
         </nav>
-        <button class="chosen" data-go="garage"><i data-icon="car"></i><span><small>ЗА РУЛЁМ</small><b id="currentCar"></b></span><i data-icon="right"></i></button>
+        <button class="chosen" data-go="online"><i data-icon="group"></i><span><small>ДО 12 ИГРОКОВ</small><b>Онлайн</b></span><i data-icon="right"></i></button>
       </footer>
     </section>
     <section data-page="play" class="selection" hidden>
       <div class="split"><h2>Выбор карты</h2><div class="row"><button data-mode="single" class="selected"><i data-icon="user"></i>Одиночная</button><button data-mode="online"><i data-icon="group"></i>Онлайн</button></div></div>
       <div id="mapChoices">
-        <button data-map="moscow" class="selected"><div></div><small>01 &nbsp; / &nbsp; РОССИЯ</small><b>Москва</b><span>Кремль · Москва-Сити</span></button>
+        <button data-map="moscow" class="selected"><div></div><small>01 &nbsp; / &nbsp; РОССИЯ</small><b>Москва</b><span>Кремлёвская набережная</span></button>
         <button data-map="grozny"><div></div><small>02 &nbsp; / &nbsp; РОССИЯ</small><b>Грозный</b><span>Сердце Чечни · Сунжа</span></button>
-        <button data-map="dubai"><div></div><small>03 &nbsp; / &nbsp; ОАЭ</small><b>Дубай</b><span>Бурдж-Халифа · Марина</span></button>
+        <button data-map="dubai"><div></div><small>03 &nbsp; / &nbsp; ОАЭ</small><b>Дубай</b><span>Бурдж-Халифа · Даунтаун</span></button>
+        <button data-map="tokyo"><div></div><small>04 &nbsp; / &nbsp; ЯПОНИЯ</small><b>Токио</b><span>Токийская башня · Сиба</span></button>
       </div>
-      <div class="split"><div><p id="assetStatus">Выбери город</p><small id="tripInfo">За каждые 250 м пути ты получишь 500 ₵</small></div>
+      <div class="split departure"><div><p id="assetStatus">Выбери город</p><small id="tripInfo">За каждые 250 м пути ты получишь 500 ₵</small></div>
+      <select aria-label="Место старта" id="spawn"></select>
       <button class="cta" id="playBtn" disabled>Старт <i data-icon="next"></i></button></div>
     </section>
     <section class="workshop" data-page="studio" hidden>
@@ -161,7 +167,7 @@
       <h3>Графика</h3><div class="row"><button data-quality="low">Низкая</button><button data-quality="medium">Средняя</button><button class="selected" data-quality="high">Высокая</button></div>
       <h3>Машины на дороге</h3><div class="row"><button data-density="0">Нет</button><button data-density="22">Мало</button><button class="selected" data-density="44">Обычно</button><button data-density="66">Много</button></div>
       <h3>Звук двигателя</h3><button id="soundToggle">ЗВУК ВКЛ</button>
-      <p>На телефоне потяни руль и нажми педаль. На клавиатуре используй WASD или стрелки. Пробел включает ручник. Для дрифта разгонись, поверни и коротко нажми ручник. C меняет камеру, M открывает карту.</p>
+      <p>На телефоне потяни руль и нажми педаль. На клавиатуре используй WASD или стрелки. Пробел включает ручник. Для дрифта разгонись, поверни и коротко нажми ручник. C меняет камеру, M открывает карту. В меню «Сервис» можно найти ближайшую АЗС и купить дом. Деньги и машины сохраняются на этом устройстве.</p>
     </section>
     <section class="sheet" data-page="friends" hidden>
       <div class="split"><h2>Водитель и друзья</h2><button data-go="avatar">Персонаж</button></div>
@@ -190,12 +196,16 @@
   </main>
   <div id="loading">
     <div id="loadArt"></div>
-    <div><small>DRIVE CITY ONLINE &nbsp; / &nbsp; 1.4</small><h2 id="loadTitle">Готовим гараж</h2><div id="rail"><i></i></div><div class="split"><span id="phase">Запуск игры</span><b id="pct">8%</b></div></div>
+    <div><small>DRIVE CITY ONLINE &nbsp; / &nbsp; 1.5</small><h2 id="loadTitle">Готовим гараж</h2><div id="rail"><i></i></div><div class="split"><span id="phase">Запуск игры</span><b id="pct">8%</b></div></div>
   </div>
   <div id="tripBar">
-    <span id="tripCash"></span><button id="work">Работа</button><button id="chat" hidden>Чат</button>
+    <span id="tripCash"></span><button id="work">Работа</button><button id="service">Сервис</button><button id="chat" hidden>Чат</button>
     <div id="jobHint" hidden></div>
   </div>
+  <dialog id="serviceBox">
+    <div class="popupHead"><h2>Сервис и дома</h2><form method="dialog"><button aria-label="Закрыть">×</button></form></div>
+    <p id="serviceInfo"></p><div id="serviceList"></div>
+  </dialog>
   <dialog id="dispatch">
     <div class="popupHead"><h2>Работа</h2><form method="dialog"><button aria-label="Закрыть">×</button></form></div>
     <div id="jobList"></div><button id="quitJob" hidden>Отменить заказ</button>
@@ -217,5 +227,5 @@
     addEventListener('error',e=>fault(window.noWebGL?'Нужен WebGL 2. Открой игру в Safari или Chrome.':e.message||'Не удалось запустить 3D'));
     addEventListener('unhandledrejection',e=>fault('Ошибка загрузки. '+String(e.reason||'')));
   </script>
-  <script type="module" src="./game.js?v=1.4" onerror="fault('Не удалось загрузить игру. Обнови страницу.')"></script>
+  <script type="module" src="./game.js?v=1.5" onerror="fault('Не удалось загрузить игру. Обнови страницу.')"></script>
 </body></html>

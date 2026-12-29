@@ -1,6 +1,6 @@
 {
   "name": "drive-city-online",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "Drive City — городская поездка в браузере",
   "main": "server.js",
@@ -8,6 +8,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test tests/*.test.mjs",
+    "models": "node tools/export-cars.mjs",
     "portable": "node tools/portable.cjs"
   },
   "dependencies": {

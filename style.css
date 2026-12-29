@@ -719,25 +719,6 @@ button {
   right: max(14px, env(safe-area-inset-right));
 }
 
-/* The driving scene is designed for landscape; menu remains usable in portrait. */
-@media (orientation: portrait) {
-  body.game-active::after {
-    content: "ПОВЕРНИТЕ УСТРОЙСТВО ГОРИЗОНТАЛЬНО";
-    position: fixed;
-    z-index: 9999;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 30px;
-    background: rgba(8, 14, 19, .96);
-    color: #c8f169;
-    text-align: center;
-    font: 800 20px/1.4 Manrope, system-ui, sans-serif;
-    letter-spacing: 1px;
-  }
-}
-
 @media (orientation: landscape) and (max-height: 500px) {
   .topbar {
     height: 42px;
@@ -1471,3 +1452,102 @@ body.game-active:not(.on-foot) #exitCarBtn{bottom:calc(max(3.2vh,env(safe-area-i
 #tach #speedFill{height:100%;background:var(--accent);width:0}
 #instruments #gear{font:900 1.1em Manrope;color:#042925;background:var(--accent);padding:.09em .6em;border-radius:4px}
 #carCondition{color:var(--accent)}
+
+/* Drive City 1.5 */
+:root{--accent:#ffbe47;--glass:#101824e8;--line:#d8e6ff30;--x:max(3.6vw,env(safe-area-inset-left),env(safe-area-inset-right));--screen-w:100vw;--screen-h:100dvh}
+html,body,#game,.shell,#loading{width:var(--screen-w);height:var(--screen-h);min-height:0;max-height:none;max-width:none;inset:0 auto auto 0}
+#game canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.shell[data-page=home]:before,.shell[data-page=studio]:before{background:linear-gradient(0deg,#060c15f7,transparent 30%,transparent 73%,#080d19c7),linear-gradient(90deg,#050c18db,transparent 48%)}
+.shell[data-page=home] #homePanel{position:relative}
+#homeCar{position:absolute;inset:0 0 12% 28%;cursor:grab;touch-action:none}
+.shell .launch{position:relative;width:28%;z-index:1;gap:1.55vh}
+.shell .launch h1{font-size:clamp(34px,min(5.5vw,10vh),95px);line-height:.98;text-transform:uppercase;max-width:100%;overflow-wrap:normal;letter-spacing:0}
+#homeSpec{font-size:1.18em;color:#e3e7ed}
+#record{letter-spacing:.03em}
+#homePanel footer{position:relative;z-index:2}
+.shell button.selected,.shell .workTop button.selected,.shell #shelf button.selected{background:#412f1ada;color:#ffce70}
+.shell .cta,.shell .launch .cta,dialog .cta,#tripBar #work{background:linear-gradient(115deg,#ffd478,#ffa421);color:#171310;border:none}
+.shell .cta:hover,.shell .launch .cta:hover,dialog .cta:hover{background:#ffdf88}
+#homePanel nav button{border:1px solid #ffffff36;background:#0e1520ee;border-radius:10px}
+#homePanel nav button:hover{background:#352d1b}
+.shell #custom,.workTop .row,.shell #wardrobe,.shell .sheet,#categories{background:#0b111def}
+.shell #custom #categories{display:grid;grid-template-columns:repeat(3,1fr);padding:.6em 0;gap:.45em}
+.shell #custom #categories button{padding:.68em .15em;font-size:.98em}
+.shell #custom #categories .selected{background:var(--accent);color:#181407}
+#parts .adjust{display:grid;grid-template-columns:1fr auto;gap:.75em;margin-top:1.45em}
+.adjust input{grid-column:1/3;min-height:28px;touch-action:pan-y;padding:0;accent-color:var(--accent);cursor:pointer}
+.adjust b,#homePanel nav i,.shell .avatarLabel,#serviceList small{color:var(--accent)}
+#shelf button{border-radius:8px;min-width:13em;background:linear-gradient(115deg,#111b29,#0a121de8)}
+#shelf button:before{width:.42em}
+#shelf button.selected:after{right:7px;top:7px;border:0;background:var(--accent);border-radius:100%;width:7px;height:7px}
+#views button,.shell .orbit{background:#07101bd9}
+#mapChoices{grid-template-columns:repeat(4,minmax(0,1fr));gap:1vw}
+#mapChoices button{border-radius:10px;padding:1.4vw;white-space:normal}
+#mapChoices button.selected:after{color:#211708}
+#spawn{background:#141d2a;color:#fff;border:1px solid #7d8b9b;border-radius:7px;padding:.87em;font:800 1em Manrope;max-width:35vw}
+#tripBar{font-size:clamp(10px,1.56vh,14px)}
+#wide{padding:1px 5px;background:none;border:0;font:700 19px/1 system-ui;color:white}
+#expand{font:800 1.37em/1 system-ui;max-width:2.8em}
+#serviceBox{margin:auto;overflow:auto;max-height:92dvh;font-size:clamp(13px,1.55vh,17px)}
+#serviceList button{width:100%;padding:.9em 1em;display:grid;gap:.28em;justify-content:start;text-align:left;margin:.5em 0;background:#1f2938;white-space:normal}
+#serviceList button:disabled{opacity:.52}
+#serviceBox p{margin:1em 0}
+#fuel{color:#fece70}
+#fuel.low{color:#ff7356}
+#drift{bottom:auto;top:28%;font-size:clamp(12px,2.4vh,24px)}
+#instruments{background:#09111be0;border-radius:9px}
+.credits{font-size:10px;text-align:center;color:#ced6dc}
+.credits a{color:inherit}
+.world-map-canvas-wrap{min-height:0}
+.world-map-canvas-wrap #worldMapCanvas{object-fit:contain;max-height:65dvh;max-width:88vw}
+@media (orientation:portrait){
+  #homeCar{inset:21% -3% 30%}
+  .shell .launch{width:100%;margin:1vh 0 0;display:flex;flex-direction:column;align-items:center;gap:1vh;pointer-events:none}
+  .shell .launch h1{font-size:clamp(30px,min(9.4vw,6.6vh),70px);max-width:100%}
+  .shell .launch .cta{margin-top:auto;pointer-events:auto}
+  .shell[data-page=home]:before{background:linear-gradient(#050a13ed,transparent 36%,transparent 56%,#060b15f7 81%)}
+  .shell #homePanel footer{gap:1vh}
+  #homePanel nav button{width:21.8vw}
+  .shell header .avatarLabel{display:none}
+  #expand{width:2.32em}
+  #mapChoices{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,1fr);gap:1.2vh}
+  #mapChoices button{padding:1.15em}
+  #mapChoices button div{background-size:100% 100%,300% 100%}
+  #spawn{max-width:100%;width:100%}
+  .departure{gap:1.1vh}
+  .brand,.bottom-left{display:none!important}
+  body.game-active .topbar{top:max(env(safe-area-inset-top),8px);height:36px;padding:3px 8px;max-width:96vw}
+  .topbar .network{gap:6px}
+  #tripBar{top:calc(max(env(safe-area-inset-top),8px) + 40px);font-size:10px}
+  #instruments,#miniMapBtn{top:calc(max(env(safe-area-inset-top),8px) + 102px)}
+  #miniMapBtn{right:3vw;width:clamp(85px,25vw,124px);height:clamp(85px,25vw,124px)}
+  #instruments{left:3vw;width:31vw;padding:7px;font-size:9px}
+  .right-stack{right:3vw;top:calc(max(env(safe-area-inset-top),8px) + 111px + clamp(85px,25vw,124px));gap:5px;flex-direction:row}
+  .right-stack button{height:34px;width:34px}
+  .controls{gap:0;bottom:max(2.4vh,env(safe-area-inset-bottom));padding:0 3vw}
+  #steeringWheel.steering-wheel{width:34vw!important;height:34vw!important}
+  .controls .pedals{gap:2vw;position:relative}
+  .controls #gasBtn{width:14vw;height:31vw}
+  .controls #brakeBtn{width:17vw;height:21vw}
+  .controls #handbrakeBtn{width:14vw;height:14vw;min-height:0;padding:0}
+  .controls #handbrakeBtn span{font-size:6vw}
+  .controls #handbrakeBtn small{display:none}
+  .controls .gear-selector{position:absolute;right:17vw;bottom:24vw;flex-direction:row}
+  .controls .gear-selector button{width:8vw;height:8vw}
+  body.game-active:not(.on-foot) #exitCarBtn{bottom:calc(max(2.4vh,env(safe-area-inset-bottom)) + 37vw);right:3vw}
+  #drift{top:36%}
+  #toast{bottom:29%;font-size:11px;max-width:85vw}
+  .shell #custom #categories{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .shell #custom #categories button{font-size:.87em}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .brand{display:none}
+ #mapChoices span{font-size:.84em}
+ .shell .launch{gap:.9vh}
+ #homeCar{inset:0 0 16% 29%}
+ .shell .launch .cta{margin-top:1.2vh}
+ #tripBar{top:43px}
+ #custom{width:39vw}
+ .shell #custom #categories button{font-size:.86em}
+}
+#mapChoices button[data-map=tokyo] div{background:linear-gradient(0deg,#040814f5 0%,#04081499 24%,transparent 67%),url('./city/tokyo.webp') center 40%/cover}

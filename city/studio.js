@@ -2,7 +2,7 @@ import * as T from '../vendor/three.js';
 import {painted,halo} from './materials.js';
 
 // Одна WebGL-поверхность для студии и улицы. В студии перерисовываем только при изменениях.
-export function studio(renderer,car,pad){
+export function studio(renderer,car,table,adjust){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(31,1,.05,85);
   const env=painted(1024,512,(c,w,h)=>{
     const g=c.createLinearGradient(0,0,0,h);
@@ -20,7 +20,7 @@ export function studio(renderer,car,pad){
   const ambient=new T.HemisphereLight(0xe4f1ff,0xa0adcd,1.3);
   const key=new T.DirectionalLight(0xfffaf3,3.2);key.position.set(3,5,4);
   const fill=new T.DirectionalLight(0x96beff,4.6);fill.position.set(-5,3,-2);
-  const rim=new T.PointLight(0x68edff,38,13);rim.position.set(2,2,-4);
+  const rim=new T.PointLight(0x8dd3ff,38,13);rim.position.set(2,2,-4);
   scene.add(ambient,key,fill,rim);
   function put(g,m,y=0){
     const o=new T.Mesh(g,m);o.position.y=y;scene.add(o);return o;
@@ -37,7 +37,7 @@ export function studio(renderer,car,pad){
   const wall=new T.MeshStandardMaterial({color:0x36424b,roughness:.62});
   const iron=new T.MeshStandardMaterial({color:0x101923,roughness:.46,metalness:.74});
   const light=color=>new T.MeshBasicMaterial({color,toneMapped:false});
-  const strip=light(0x64e6db),white=light(0xe7faff),stripe=light(0x758894);
+  const strip=light(0xfbbc47),white=light(0xe7faff),stripe=light(0x758894);
   const box=(x,y,z,w,h,d,m,yaw=0)=>{
     const mesh=put(new T.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);mesh.rotation.y=yaw;
   };
@@ -45,8 +45,8 @@ export function studio(renderer,car,pad){
   const sign=painted(1024,180,(ctx,w,h)=>{
     ctx.fillStyle='#13242b';ctx.fillRect(0,0,w,h);ctx.font='italic 900 115px Arial';
     ctx.fillStyle='#ecfaff';ctx.fillText('DRIVE',57,132);
-    ctx.fillStyle='#57e9db';ctx.fillText('CITY',427,132);
-    ctx.font='900 64px Arial';ctx.fillText('/ 01',800,117);
+    ctx.fillStyle='#ffbc41';ctx.fillText('CITY',427,132);
+    ctx.font='900 64px Arial';ctx.fillText('/ 15',800,117);
   });
   const label=new T.MeshBasicMaterial({map:sign,toneMapped:false});
   for(const s of [-1,1]){
@@ -66,15 +66,20 @@ export function studio(renderer,car,pad){
     }
     for(let i=0;i<18;i++)box(s*9.14,2.28+i*.175,0,.07,.069,17.6,iron);
   }
+  const platform=put(new T.CylinderGeometry(3.43,3.55,.105,96),new T.MeshStandardMaterial({color:0x313c47,roughness:.27,metalness:.6}),-.05);
+  for(const r of [3.3,3.38])put(new T.RingGeometry(r,r+.022,96).rotateX(-Math.PI/2),r>3.32?strip:white,.008);
+  for(let i=0;i<36;i++){
+    const a=i*Math.PI/18;box(3.15*Math.sin(a),.007,3.15*Math.cos(a),.032,.008,.135,i%3?stripe:strip,a);
+  }
   put(new T.PlaneGeometry(4.28,7.16).rotateX(-Math.PI/2),halo(0x000000,1,false),.009);
-  let subject=car,actor=false;
-  let live=false,angle=.73,tilt=.166,zoom=1,raf=0;
+  let subject=car,actor=false,pad=table;
+  let live=false,angle=.86,tilt=.188,zoom=1,raf=0;
   function paint(){
     raf=0;if(!live)return;
-    const r=pad.getBoundingClientRect(),W=innerWidth,H=innerHeight;
+    const r=pad.getBoundingClientRect(),W=renderer.domElement.clientWidth,H=renderer.domElement.clientHeight;
     if(!r.width||!r.height)return;
     const high=car.userData.high;
-    const h=actor?Math.max(2.58,1.84*r.height/r.width):Math.max(high?3.35:3,6.21*r.height/r.width)*zoom;
+    const h=actor?Math.max(2.58,1.84*r.height/r.width):Math.max(high?3.28:2.72,6.22*r.height/r.width)*zoom;
     const center=actor?.92:high?.928:.67;
     const L=Math.min(8.1,h/(2*Math.tan(12.3*Math.PI/180)));
     camera.fov=360/Math.PI*Math.atan(H/r.height*h/(2*L));
@@ -94,9 +99,14 @@ export function studio(renderer,car,pad){
   };
   pad.onpointercancel=pad.onpointerup=()=>drag=null;
   pad.onwheel=e=>{zoom=T.MathUtils.clamp(zoom+e.deltaY*.0007,.78,1.38);draw()};
-  new ResizeObserver(draw).observe(pad);
+  for(const type of ['onpointerdown','onpointermove','onpointercancel','onpointerup','onwheel'])
+    document.getElementById('homeCar')[type]=table[type];
+  const observer=new ResizeObserver(draw);
+  observer.observe(table);observer.observe(document.getElementById('homeCar'));
   window.addEventListener('resize',draw);
-  return {draw,open(model=car){
+  return {draw,adjust,open(model=car,target=table){
+    pad=target;zoom=1;
+    if(target!==table){angle=.89;tilt=.155}
     scene.remove(subject);subject=model;
     if(actor!==(model!==car)){angle=model===car?.73:.27;tilt=model===car?.166:.08}
     actor=model!==car;

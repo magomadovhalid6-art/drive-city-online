@@ -5,16 +5,7 @@ export const jobs={
   parking:{name:'Парковка',pay:950,steps:['Встань вдоль разметки']}
 };
 export function order(kind,roads,pos,serial){
-  const stops=[];
-  for(const x of roads){
-    if(Math.abs(x)>1000)continue;
-    for(let j=1;j<roads.length;j++){
-      const z=(roads[j]+roads[j-1])/2;
-      const stop={x:x-5.92,z};
-      stop.distance=Math.hypot(pos.x-stop.x,pos.z-stop.z);
-      if(stop.distance>33)stops.push(stop);
-    }
-  }
+  const stops=roads.stops.map(s=>({...s,distance:Math.hypot(pos.x-s.x,pos.z-s.z)})).filter(s=>s.distance>33);
   stops.sort((a,b)=>a.distance-b.distance);
   const start=stops[serial%3];
   const next=stops.filter(s=>Math.hypot(start.x-s.x,start.z-s.z)>147);
@@ -27,7 +18,10 @@ export function advance(job,dt,pos,yaw,speed,foot){
   const {x,z}=job.route[job.step],parking=job.kind==='parking';
   const walk=job.kind==='courier'&&job.step===1;
   let aligned=Math.hypot(pos.x-x,pos.z-z)<(walk?3.2:4.8);
-  if(parking)aligned=Math.abs(pos.x-x)<.69&&Math.abs(pos.z-z)<1.04&&Math.abs(Math.sin(yaw))<.215;
+  if(parking){
+    const a=job.route[0].yaw,c=Math.cos(a),s=Math.sin(a);
+    aligned=Math.abs((pos.x-x)*c-(pos.z-z)*s)<.69&&Math.abs((pos.z-z)*c+(pos.x-x)*s)<1.04&&Math.abs(Math.sin(yaw-a))<.215;
+  }
   job.hold=aligned&&foot===walk&&speed<.65?job.hold+dt:0;
   if(job.hold<(parking?1.45:.72))return 0;
   job.hold=0;

@@ -1,3 +1,4 @@
+import {streets,spawn} from '../city/streets.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {catalog,readProfile,performanceFor,install,earn,trade} from '../city/profile.js';
@@ -37,11 +38,12 @@ test('У городов независимые дорожные сетки, ре
   const keys=new Set(),grids=new Set();
   for(const [id,d] of Object.entries(districts)){
     const k=roomKey(new URL('ws://localhost/ws?map='+id+'&room=evening'));
-    assert.ok(k);keys.add(k);grids.add(d.grid.join(','));
-    assert.ok(d.grid.includes(d.river));
-    for(const n of [0,22,44,66])assert.equal(createTraffic(n,0,281,d.grid).cars.length,n);
+    assert.ok(k);keys.add(k);grids.add(d.data.origin.join(','));
+    const net=streets(d);
+    assert.ok(d.data.water.length&&net.nodes.size>50);
+    for(const n of [0,22,44,66])assert.equal(createTraffic(n,net,spawn(d,0,false)).cars.length,n);
   }
-  assert.equal(keys.size,3);assert.equal(grids.size,3);
+  assert.equal(keys.size,4);assert.equal(grids.size,4);
   assert.equal(roomKey(new URL('ws://localhost/ws?map=missing')),null);
   assert.equal(roomKey(new URL('ws://localhost/ws?map=dubai&room=..')),null);
 });

@@ -1,6 +1,6 @@
 export function roomKey(url){
   const city=url.searchParams.get('map'),room=url.searchParams.get('room')||'public';
-  if(!['moscow','grozny','dubai'].includes(city)||!/^[a-zA-Z0-9_-]{1,20}$/.test(room))return null;
+  if(!['moscow','grozny','dubai','tokyo'].includes(city)||!/^[a-zA-Z0-9_-]{1,20}$/.test(room))return null;
   return city+'/'+room;
 }
 export class Room {

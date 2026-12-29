@@ -1,3 +1,7 @@
+import {spawn} from './city/streets.js';
+import {deform,restore,combo,rubber} from './city/impact.js';
+import {services} from './city/services.js';
+import {useFuel,air} from './city/economy.js';
 import {coupe,disposeCar} from './city/fleet.js';
 import {instrumentPhoto} from './city/instruments.js';
 import {interior} from './city/interiors.js';
@@ -14,12 +18,12 @@ import {createMenu,$,fmt} from "./city/menu.js";
 import * as THREE from "./vendor/three.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { DRACOLoader } from "./vendor/loaders/DRACOLoader.js";
-import { buildCity } from "./city/world.js?v=1.4";
-import { createTraffic, districts, lane } from "./city/traffic.js?v=1.4";
+import { buildCity } from "./city/world.js";
+import { createTraffic, districts } from "./city/traffic.js";
 import { model as cityModel } from "./city/assets.js";
 import { halo } from "./city/materials.js";
 import { vehicleFactory,carTypes } from "./city/vehicles.js";
-import { drawMap } from "./city/navigation.js?v=1.4";
+import { drawMap } from "./city/navigation.js";
 // DRIVE CITY ONLINE
 const mount = document.getElementById("game");
 if (!mount) throw new Error("Не найден элемент #game");
@@ -100,7 +104,7 @@ function setGraphicsQuality(level) {
     sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(resolution,resolution);
   }
   sun.shadow.needsUpdate = true;
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  resize();garage.draw();
   document.querySelectorAll("[data-quality]").forEach((button) => {
     button.classList.toggle("selected", button.dataset.quality === graphicsQuality);
   });
@@ -249,7 +253,7 @@ function showCockpit() {
     cabinView=interior(p.selected,tuningState.paint);
     cockpit.add(cabinView.cabin);
   }
-  damageGroup.visible=!cockpit.visible;
+
   if(currentPlayerModel) currentPlayerModel.visible=!cockpit.visible;
 
   tuningParts.visible=!cockpit.visible;
@@ -260,58 +264,55 @@ person.visible=false;scene.add(person);
 const personCollider={x:9999,z:9999,radius:.52};
 let playerMode="car",walkPhase=0;
 function blockedOnFoot(x,z){
- for(const c of world.nearby(x,z))if(Math.abs(x-c.x)<c.halfX+.35&&Math.abs(z-c.z)<c.halfZ+.35)return true;
+ if(world.contact(x,z,.35))return true;
  for(const t of traffic)if(Math.hypot(x-t.x,z-t.z)<2.1)return true;
  if(Math.hypot(x-activeCar.position.x,z-activeCar.position.z)<2.45)return true;
  return false;
 }
 
 // ВИДИМЫЕ ПОСЛЕДСТВИЯ АВАРИЙ: повреждённые панели, обломки и дым.
-const damageGroup=new THREE.Group();activeCar.add(damageGroup);
+
 const smokePuffs=[];let lastSmokeAt=0;
-function spawnSmokePuff(){
+function spawnSmokePuff(tire=false){
+ if(smokePuffs.length>=24)return;
  const mat=new THREE.MeshBasicMaterial({color:0x7d8588,transparent:true,opacity:.32,depthWrite:false});
  const puff=new THREE.Mesh(new THREE.SphereGeometry(.22,9,8),mat);
  puff.position.copy(activeCar.position).add(new THREE.Vector3((Math.random()-.5)*.8,1.25,(Math.random()-.5)*1.5));
+ if(tire){
+   puff.position.set(Math.random()>.5?.77:-.77,.27,-1.47).applyMatrix4(activeCar.matrixWorld);
+   mat.color.setHex(0xe3e6ee);
+ }
  scene.add(puff);smokePuffs.push({mesh:puff,life:1.45,max:1.45});
 }
-function showCrashDamage(impactSpeed){
- const rear=gearMode==="R",z=rear?-2.25:2.25;
- const dark=new THREE.MeshStandardMaterial({color:0x171b1d,metalness:.45,roughness:.72});
- const metal=new THREE.MeshStandardMaterial({color:0x596168,metalness:.72,roughness:.42});
- const dent=new THREE.Mesh(new THREE.BoxGeometry(.72,.18,.09),dark);
- dent.position.set((Math.random()-.5)*.8,.66,z);dent.rotation.y=(Math.random()-.5)*.35;dent.rotation.x=(Math.random()-.5)*.2;damageGroup.add(dent);
- const shard=new THREE.Mesh(new THREE.BoxGeometry(.18,.08,.24),metal);
- shard.position.set((Math.random()-.5)*1.4,.48,z+(rear?.12:-.12));shard.rotation.set(Math.random(),Math.random(),Math.random());damageGroup.add(shard);
- if(damageGroup.children.length>24)damageGroup.remove(damageGroup.children[0],damageGroup.children[1]);
- for(let i=0;i<Math.min(5,Math.max(2,Math.round(impactSpeed/5)));i++)spawnSmokePuff();
+function repair(){
+  carCondition=100;restore(currentPlayerModel);
+  $('carCondition').textContent='100%';$('carCondition').style.color='';
+  for(const p of smokePuffs){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose()}
+  smokePuffs.length=0;
 }
-
-
-// СТОЛКНОВЕНИЯ
-function blocked(x, z) {
-  const carRadius = 1.55;
-
-  for (const c of world.nearby(x,z)) {
-    if (
-      Math.abs(x - c.x) < c.halfX + carRadius &&
-      Math.abs(z - c.z) < c.halfZ + carRadius
-    ) return true;
+function recover(){
+  const {x,z,yaw}=world.roads.nearest(activeCar.position.x,activeCar.position.z);
+  activeCar.position.set(x,0,z);activeCar.rotation.y=heading=yaw;
+  speed=0;Object.assign(dynamics,chassis());resetView();score=combo();trace(activeCar,false);
+}
+function blocked(x,z,yaw){
+  const fx=Math.sin(yaw),fz=Math.cos(yaw);
+  for(const end of [1.32,-1.32,0]){
+    const X=x+end*fx,Z=z+end*fz;
+    const obstacle=world.contact(X,Z);
+    if(obstacle)return {...obstacle,end};
+    for(const t of traffic){
+      const dx=X-t.x,dz=Z-t.z;
+      if(Math.abs(dx)>4||Math.abs(dz)>4)continue;
+      const along=THREE.MathUtils.clamp(dx*t.fx+dz*t.fz,-1.28,1.28);
+      const u=dx-t.fx*along,v=dz-t.fz*along,d=Math.hypot(u,v);
+      if(d<1.88)return {nx:u/(d||1),nz:v/(d||1),end};
+    }
   }
-
-  for (const t of traffic) {
-    const dx=x-t.x, dz=z-t.z;
-    if(Math.abs(dx*t.fx+dz*t.fz)<4.45 && Math.abs(dx*t.fz-dz*t.fx)<2.08) return true;
-  }
-
-  if (Math.hypot(
-    x - personCollider.x,
-    z - personCollider.z
-  ) < carRadius + personCollider.radius) return true;
-
   return false;
 }
-
+const trace=rubber(scene);
+let score=combo(),lastTire=0,shake=0;
 const p=readProfile(storage);
 let started=false,tuningState=p.tunes[p.selected];
 let vehicleLoadToken=0,currentPlayerModel=null,toastTimer,driveStats,ui;
@@ -530,7 +531,7 @@ if(exitCarBtn)exitCarBtn.addEventListener("click",()=>{
 });
 let selectedMode='single';
 function selectMode(mode){
-  selectedMode=mode;
+  selectedMode=mode;$('spawn').hidden=mode==='online';
   document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.mode===mode));
   $('tripInfo').textContent=mode==='online'?'Поездка с другом или комната на сервере':'За каждые 250 м пути ты получишь 500 ₵';
 }
@@ -545,8 +546,10 @@ function rebuildTuning(id){
 }
 function suspend(q,along){
   const wheels=currentPlayerModel.userData.wheels;
-  const lower=tuningState.ride==='low'?(wheels?.045:.018):0;
-  const roll=q.roll*(wheels?1:.36),pitch=q.pitch*(wheels?1:.36);
+  const [front,rear]=air(tuningState);
+  const factor=wheels?1:.36;
+  const lower=-(front+rear)*.5*factor, rake=(rear-front)/2.86*factor;
+  const roll=q.roll*(wheels?1:.36),pitch=q.pitch*(wheels?1:.36)+rake;
   activeCar.position.y=q.bounce;
   for(const group of [currentPlayerModel,tuningParts]){
     group.position.y=-lower;
@@ -562,7 +565,9 @@ function suspend(q,along){
   contact.position.y=.057;
 }
 const playBtn=$("playBtn");
-const garage=studio(renderer,activeCar,$('turntable'));
+const garage=studio(renderer,activeCar,$('turntable'),(t,key)=>{
+  if(currentPlayerModel){if(key==='diameter')rebuildTuning(p.selected);else suspend(chassis(),0);garage.draw()}
+});
 
 function releaseInputs(){
   for(const key in keys) keys[key]=false;
@@ -588,12 +593,13 @@ document.getElementById("backBtn").addEventListener("click",()=>{
   orbitDrag=null;orbitYaw=orbitPitch=0;speed=0;heading=0;carCondition=100;activeCar.rotation.y=0;
   document.getElementById("carCondition").textContent="100%";
   document.getElementById("carCondition").style.color="";
-  releaseObject(damageGroup);damageGroup.clear();
+
   for(const p of smokePuffs){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();}
   smokePuffs.length=0;
   gearMode="D";gearButtons.forEach(b=>b.classList.toggle("active",b.dataset.gear==="D"));
   cameraMode="third";cameraBtn.textContent="КАМЕРА";
   showCockpit();
+  repair();trace(activeCar,false,true);score=combo();shake=0;
   work.clear();network.close();saveProgress();closeWorldMap.click();
   ui.go('home');
 
@@ -665,22 +671,23 @@ async function startTrip(){
     }
     phase(54,'Загружаем здания и транспорт');await Promise.all([world.ready,readyForStreet,wait(100)]);
     if(modeOnline&&!network.ready)throw Error('Соединение прервано. Подключись ещё раз.');
-    releaseInputs();applyMap(selectedMap);
-    trafficSim=createTraffic(modeOnline?0:density,theme.x,281,theme.grid);
+    releaseInputs();updateLighting();world.pin=null;
+    for(const home of world.houses)home.markOwned(!!p.homes[selectedMap]?.includes(home.id));
+    const start=$('spawn').value;
+    const owned=world.houses.find(h=>String(h.id)===start&&p.homes[selectedMap]?.includes(h.id));
+    const at=owned&&!modeOnline?owned.stop:spawn(theme,modeOnline?network.slot:0,start==='track'&&!modeOnline);
+    activeCar.position.set(at.x,0,at.z);activeCar.rotation.y=heading=at.yaw;
+    carCondition=100;lastImpactAt=-1000;score=combo();resetView();resize();
+
+    trafficSim=createTraffic(modeOnline?0:density,world.roads,activeCar.position);
     traffic=trafficSim.cars;world.players=[];
     work.start(world,()=>person.visible?person.position:activeCar.position);
-    if(modeOnline){
-      const slot=network.slot;
-      activeCar.position.x=slot%2?lane:-lane;
-      activeCar.position.z=-48-Math.floor(slot/2)*7;
-    }
-    camera.position.set(activeCar.position.x,2.70,activeCar.position.z-6.55);
-    camera.lookAt(activeCar.position.x,1.32,activeCar.position.z+2.7);
+    followCar(0);
     $('netText').textContent=theme.label.toUpperCase();
     $('playerCount').textContent=modeOnline?'ОНЛАЙН':'';
     $('playerHudName').textContent=p.driver.toUpperCase().slice(0,18);
     $('tripCash').textContent=fmt(p.cash);
-    instrumentPhoto(renderer,activeCar,$('dashCar'));
+    activeCar.rotation.y=0;instrumentPhoto(renderer,activeCar,$('dashCar'));activeCar.rotation.y=heading;
     phase(81,'Настраиваем свет и камеру');await wait(85);
     if(timeMode==='night'&&!headlightsOn)lightsControlBtn.click();
     updateTailLights(false);
@@ -738,9 +745,7 @@ function updateHUD() {
   if (speedFill) speedFill.style.width = Math.min(100, Math.abs(speed) / (driveStats.max/3.6) * 100) + "%";
   const gearEl = document.getElementById("gear");
   if (gearEl.textContent!==gearMode)gearEl.textContent=gearMode;
-  const drift=playerMode==='car'&&speed>5&&dynamics.slip>11;
-  $('drift').hidden=!drift;
-  if(drift)$('drift').textContent='ДРИФТ  '+Math.round(dynamics.slip)+'°';
+  service.update(world,person.visible?person.position:activeCar.position,tuningState);
   refreshCityMaps();
 
 }
@@ -759,18 +764,27 @@ document.querySelectorAll("[data-density]").forEach(button=>button.addEventListe
 }));
 function updateLighting() {
   const night=timeMode==="night";
-  if(!world||selectedMap!==world.id)return;
+  if(!world||selectedMap!==world.id||!started&&!launching)return;
   world.lighting(districts[selectedMap],night,weatherMode,sun,hemiLight,renderer);
   activeCar.traverse(node=>{
     for (const material of [].concat(node.material||[])) {
-      if(material.isMeshStandardMaterial) material.envMapIntensity=material.name==="Car windshield glass" ? (night?.19:.24) : (night?.53:.9);
+      if(material.isMeshStandardMaterial){
+        // Only the player's car needs the high-resolution reflection texture.
+        material.envMap=world.reflection;
+        material.envMapIntensity=material.name==="Car windshield glass" ? (night?.19:.24) : (night?.53:.9);
+      }
     }
   });
 }
 function applyMap(id) {
   selectedMap=id;
   const city=districts[id];
-  activeCar.position.set(city.x-lane,0,-48);
+  const select=$('spawn'),previous=select.value;
+  select.replaceChildren(new Option('Центр города','street'),new Option('Дрифт-парк','track'));
+  for(const i of p.homes[id]||[])select.add(new Option('Мой дом · '+['Студия','Таунхаус','Резиденция','Пентхаус'][i-1],String(i)));
+  if([...select.options].some(o=>o.value===previous))select.value=previous;
+  select.hidden=selectedMode==='online';
+
   contact.position.y=.057-activeCar.position.y;
   document.querySelectorAll("[data-map]").forEach(b=>b.classList.toggle("selected",b.dataset.map===id));
   document.getElementById("assetStatus").textContent=city.label+"   /   "+vehicleCatalog[p.selected].name;
@@ -879,12 +893,16 @@ if (weatherBtn) weatherBtn.addEventListener("click", () => {
 
 // РАЗМЕР ЭКРАНА: iPhone Safari + поворот устройства
 function resize() {
+  const viewport=window.visualViewport;
+  const root=document.documentElement;
+  root.style.setProperty('--screen-h',(viewport?.height||innerHeight)+'px');
+  root.style.setProperty('--screen-w',(viewport?.width||innerWidth)+'px');
   const rect = mount.getBoundingClientRect();
   const w = Math.max(1, Math.round(rect.width || window.innerWidth));
   const h = Math.max(1, Math.round(rect.height || window.innerHeight));
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(w, h, false);
+  renderer.setSize(w, h, false);garage.draw();
 }
 window.addEventListener("resize", resize, { passive: true });
 window.addEventListener("orientationchange", () => {
@@ -900,25 +918,58 @@ if ("ResizeObserver" in window) {
 resize();
 
 
+async function fullscreen(){
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
+    else if(document.documentElement.webkitRequestFullscreen)document.documentElement.webkitRequestFullscreen();
+    else showToast('Для полного экрана открой игру с домашнего экрана');
+  }catch{showToast('Браузер ограничил полноэкранный режим')}
+  resize();
+}
+$('expand').onclick=$('wide').onclick=fullscreen;
+document.addEventListener('fullscreenchange',resize);
+canvas3D.addEventListener('webglcontextlost',event=>{event.preventDefault();releaseInputs();saveProgress()});
+canvas3D.addEventListener('webglcontextrestored',()=>{resize();garage.draw()});
+function followCar(dt){
+  const az=heading+orbitYaw;
+  const sin=Math.sin(az),cos=Math.cos(az),root=activeCar.position;
+  const portrait=camera.aspect<1;
+  camera.fov=portrait?73:59;camera.updateProjectionMatrix();
+  const length=portrait?7.3:6.25;
+  let d=length*Math.cos(orbitPitch),y=2.57+length*Math.sin(orbitPitch);
+  for(let k=1.6;k<d+.35;k+=.33){
+    if(world.contact(root.x-sin*k,root.z-cos*k,.35,true)){
+      d=Math.max(1.05,k-.68);y=Math.max(y,4.9);break;
+    }
+  }
+  shake=Math.max(0,shake-dt*1.35);
+  camera.position.set(root.x-sin*d,root.y+Math.max(1.12,y)+shake*Math.sin(performance.now()*.11),root.z-cos*d);
+  const lead=d<4?.1:Math.max(.4,1.88-2*orbitPitch);
+  camera.lookAt(root.x+sin*lead,root.y+(d<4?.68:1.07),root.z+cos*lead);
+}
 // ИГРОВОЙ ЦИКЛ
 let frameId;
 function animate() {
   if(!started) return;
   frameId=requestAnimationFrame(animate);
+  if(document.hidden||context.isContextLost()){clock.getDelta();return}
   const elapsed=clock.getDelta();adaptMobile(elapsed);
-  const dt=Math.min(elapsed,.1);
+  const paused=selectedMode==='single'&&$('serviceBox').open;
+  const dt=paused?0:Math.min(elapsed,.1);
   trafficSim.update(dt,activeCar.position,playerMode==="walk"?person.position:null);
 
   if (started) {
     if (engineOscillator && audioContext && engineGain) {
-      const exhaust=tuningState.exhaust, rev=Math.abs(speed)%15;
+      const exhaust=tuningState.exhaust+(tuningState.diameter-90)/100, rev=Math.abs(speed)%15;
       engineFilter.frequency.setTargetAtTime(320+exhaust*185+(keys.gas?225:0)+rev*12,audioContext.currentTime,.12);
       engineOscillator.frequency.setTargetAtTime(53-6*exhaust+rev*6.3+Math.min(44,Math.abs(speed)*2.2)+(keys.gas?21:0), audioContext.currentTime, 0.06);
-      engineGain.gain.setTargetAtTime(soundEnabled ? 0.012 + Math.min(Math.abs(speed) / 32, 1) * 0.018 : 0, audioContext.currentTime, 0.08);
+      engineGain.gain.setTargetAtTime(!paused && soundEnabled && tuningState.fuel>0 ? 0.012 + Math.min(Math.abs(speed) / 32, 1) * 0.018 : 0, audioContext.currentTime, 0.08);
     }
     updateWeather(dt);
     updateTailLights(keys.brake||keys.handbrake);
     if(playerMode==="walk"){
+      $("drift").hidden=true;trace(activeCar,false);
       const turn=(keys.left?1:0)-(keys.right?1:0);
       heading+=turn*2.25*dt;
       const walkDirection=(keys.gas?1:0)-(keys.brake?1:0);
@@ -941,26 +992,38 @@ function animate() {
     }else{
 
       const steerInput=Math.abs(wheelSteerInput)>.05?wheelSteerInput:Number(keys.right)-Number(keys.left);
-      const motion=drive(dynamics,dt,activeCar.position,heading,{...keys,steer:steerInput},
-        gearMode,driveStats,weatherMode,world.roads,blocked);
+      const motion=drive(dynamics,dt,activeCar.position,heading,{...keys,gas:keys.gas&&tuningState.fuel>0,steer:steerInput},
+        gearMode,{...driveStats,accel:driveStats.accel*(.62+.0038*carCondition)},weatherMode,world.roads,blocked);
+      const before=tuningState.fuel;
+      useFuel(tuningState,motion.distance,keys.gas,dynamics.slip,driveStats.hp);
+      if(before>0&&!tuningState.fuel)showToast('Бак пуст · остановись и нажми «Канистра»');
+      if(before>=8&&tuningState.fuel<8)showToast('Мало топлива · открой «Сервис»');
       activeCar.rotation.y=heading=motion.yaw;
-      speed=motion.impact||Math.hypot(dynamics.v,dynamics.side);
+
       const reward=earn(p,motion.distance);
       if(reward){saveProgress();$('tripCash').textContent=fmt(p.cash);showToast('Пробег 250 м  +'+fmt(reward))}
       suspend(dynamics,motion.along);
-      if(motion.impact){
-        const now=performance.now();
-        if(Math.abs(speed)>2&&now-lastImpactAt>900){
-          carCondition=Math.max(0,carCondition-Math.max(1,Math.round(Math.abs(speed)*.22)));
-          lastImpactAt=now;
-          showToast("АВАРИЯ! КУЗОВ ПОВРЕЖДЁН • "+carCondition+"%");
-          showCrashDamage(Math.abs(speed));
-          const conditionEl=document.getElementById("carCondition");
-          if(conditionEl){conditionEl.textContent=carCondition+"%";conditionEl.style.color=carCondition<35?"#ff6868":"#c8f169";}
-        }
-        speed=0;
+      const now=performance.now(),impact=motion.impact;
+      if(impact>2&&now-lastImpactAt>420){
+        carCondition=Math.max(0,carCondition-Math.round(impact*.82));
+        lastImpactAt=now;shake=Math.min(.33,impact*.014);
+        if(motion.hit)deform(currentPlayerModel,motion.hit,impact);
+        for(let i=0;i<Math.min(5,impact/5);i++)spawnSmokePuff();
+        $('carCondition').textContent=carCondition+'%';
+        $('carCondition').style.color=carCondition<35?'#ff6868':'#ffce65';
+        showToast('Удар · кузов '+carCondition+'%');
       }
-
+      speed=Math.hypot(dynamics.v,dynamics.side);
+      const chain=score(dt,speed,dynamics.slip,impact>2);
+      trace(activeCar,chain.sliding);
+      if(chain.sliding&&now-lastTire>105){spawnSmokePuff(true);lastTire=now}
+      $('drift').hidden=!chain.points;
+      if(chain.points)$('drift').textContent='ДРИФТ  '+Math.round(dynamics.slip)+'°  ·  '+chain.points+'  ×'+chain.multi;
+      if(chain.bank>0){
+        const best=chain.bank>p.driftBest;
+        p.driftBest=Math.max(p.driftBest,chain.bank);saveProgress();
+        showToast((best?'Рекорд дрифта · ':'Дрифт · ')+chain.bank);
+      }
       if(cameraMode==="first"){
         cabinView.update(Math.round(speed*3.6),gearMode,dynamics.steer);
         cockpit.rotation.set(dynamics.pitch*.5,0,dynamics.roll*.5,'ZXY');
@@ -972,11 +1035,7 @@ function animate() {
           -.212+Math.cos(orbitYaw)*Math.cos(pitch));
         camera.lookAt(target.applyMatrix4(cockpit.matrixWorld));
       }else{
-        const az=heading+orbitYaw,d=6.55*Math.cos(orbitPitch);
-        const desiredCamera=new THREE.Vector3(activeCar.position.x-Math.sin(az)*d,2.70+Math.sin(orbitPitch)*6.55,activeCar.position.z-Math.cos(az)*d);
-        camera.position.lerp(desiredCamera,1-Math.exp(-dt*7));
-        const cameraFocus=new THREE.Vector3(activeCar.position.x+Math.sin(az)*2.7,1.32,activeCar.position.z+Math.cos(az)*2.7);
-        camera.lookAt(cameraFocus);
+        followCar(dt);
       }
     }
     for(let i=smokePuffs.length-1;i>=0;i--){
@@ -996,6 +1055,8 @@ function animate() {
   renderer.render(scene, camera);
 }
 
+const service=services({p,save:saveProgress,toast:showToast,release:releaseInputs,repair,recover,
+  state:()=>({world,pos:person.visible?person.position:activeCar.position,t:tuningState,speed,condition:carCondition,walking:person.visible})});
 const work=dispatch({scene,p,save:saveProgress,toast:showToast,release:releaseInputs});
 const network=online({releaseInputs,p,scene,remotePriora,dressVehicle,getMap:()=>selectedMap,start:startTrip,toast:showToast,storage});
 ui=createMenu({p,avatar,save:saveProgress,showToast,studio:garage,preview:loadSelectedVehicle,network,selectMode,refreshRoute:()=>applyMap(selectedMap)});

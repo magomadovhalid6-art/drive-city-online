@@ -1,3 +1,4 @@
+import {streets} from '../city/streets.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
@@ -83,7 +84,8 @@ test('Перенос старого профиля, одежда, покупки
   assert.ok(performanceFor('niva',p.tunes.niva).hp>catalog.niva.hp);
 });
 for(const [kind,spec] of Object.entries(jobs))test(spec.name+' во всех городах, условия и однократная оплата',()=>{
-  for(const {grid} of Object.values(districts)){
+  for(const district of Object.values(districts)){
+    const grid=streets(district);
     for(let i=0;i<9;i++){
       const job=order(kind,grid,{x:0,z:0},i);
       const [a,b]=job.route;
@@ -91,15 +93,15 @@ for(const [kind,spec] of Object.entries(jobs))test(spec.name+' во всех г�
       assert.equal(advance(job,2,a,0,8,false),0);
       assert.equal(advance(job,2,a,0,0,true),0);
       if(b){
-        assert.equal(advance(job,1,a,0,0,false),0);assert.equal(job.step,1);
+        assert.equal(advance(job,1,a,a.yaw,0,false),0);assert.equal(job.step,1);
         assert.equal(advance(job,1,b,0,0,kind!=='courier'),0);
         assert.equal(advance(job,1,b,0,0,kind==='courier'),spec.pay);
       }else{
-        assert.equal(advance(job,2,a,Math.PI/2,0,false),0);
-        assert.equal(advance(job,1,a,0,0,false),0);
-        assert.equal(advance(job,1,a,0,0,false),spec.pay);
+        assert.equal(advance(job,2,a,a.yaw+Math.PI/2,0,false),0);
+        assert.equal(advance(job,1,a,a.yaw,0,false),0);
+        assert.equal(advance(job,1,a,a.yaw,0,false),spec.pay);
       }
-      assert.equal(advance(job,3,b||a,0,0,false),0);
+      assert.equal(advance(job,3,b||a,a.yaw,0,false),0);
     }
   }
 });

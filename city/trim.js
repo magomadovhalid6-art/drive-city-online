@@ -35,12 +35,18 @@ export function accessories(id,t,group){
       }
     }
   }
-  if(t.exhaust||t.tips!=='steel'){
-    for(const s of [-1,1])for(let k=0;k<(t.exhaust===2?2:1);k++){
-      const x=s*(t.exhaust===2?.549+k*.164:.647);
-      const r=t.exhaust===2?.076:.092;
-      for(const [radius,z,mat] of [[r,-half-.018,steel],[r*.78,-half-.022,carbon]]){
-        part(new T.CylinderGeometry(radius,radius,.248,20).rotateX(Math.PI/2),mat,x,suv?.202:.232,z);
+  const layout=t.outlet==='auto'?['stock','twins','quad'][t.exhaust]:t.outlet;
+  if(layout!=='stock'||t.tips!=='steel'){
+    const offsets={single:[-.63],quad:[-.72,-.55,.55,.72],center:[-.103,.103],oval:[-.63,.63]};
+    for(const x of offsets[layout]||[-.63,.63]){
+      const r=t.diameter/1500;
+      const tip=new T.CylinderGeometry(r,r*1.08,.32,24,1,true).rotateX(Math.PI/2);
+      const lip=new T.TorusGeometry(r,.008,8,24);
+      const inner=new T.CircleGeometry(r*.96,24).rotateY(Math.PI);
+      const z=-half-.127,y=suv?.262:.223;
+      for(const [g,m,d] of [[tip,steel,.16],[lip,steel,0],[inner,carbon,.013]]){
+        if(layout==='oval')g.scale(1.7,.78,1);
+        part(g,m,x,y,z+d);
       }
     }
   }

@@ -48,6 +48,7 @@ export function identity(id,root){
   const geo=[],silver=0xcfd9dd,dark=0x0c1218,red=0xd41528,white=0xe8f8ff;
   function add(g,c){
     if(g.index)g=g.toNonIndexed();
+    g.deleteAttribute('uv'); // Материал использует цвет вершин. У полос фонарей UV нет.
     const rgb=new T.Color(c),n=g.attributes.position.count;
     const data=new Float32Array(n*3);
     for(let i=0;i<n;i++)rgb.toArray(data,i*3);

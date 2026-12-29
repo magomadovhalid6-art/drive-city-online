@@ -36,12 +36,12 @@ export const kits={
 };
 export function defaults(id){
   return {paint:catalog[id].paint??null,vinyl:0,ink:0xffffff,glass:'clear',ride:'stock',
-    spoiler:false,rims:'sport',engine:0,turbo:0,brakes:0,grip:0,ecu:0,intake:0,exhaust:0,body:0,springs:0,tips:'steel',parts:[]};
+    fuel:55,front:0,rear:0,slide:1,outlet:'auto',diameter:90,spoiler:false,rims:'sport',engine:0,turbo:0,brakes:0,grip:0,ecu:0,intake:0,exhaust:0,body:0,springs:0,tips:'steel',parts:[]};
 }
 export function performanceFor(id,t){
   const base=catalog[id], hp=Math.round((engines[t.engine].hp||base.hp)*
     (1+.13*t.turbo+[0,.06,.11][t.ecu??0]+[0,.04,.07][t.intake??0]+.025*(t.exhaust||0)));
-  return {hp,drive:base.drive||(['priora','granta','taxi'].includes(id)?'fwd':'rwd'),
+  return {hp,slide:t.slide??1,drive:base.drive||(['priora','granta','taxi'].includes(id)?'fwd':'rwd'),
     grip:1+.082*t.grip+.02*t.body,spring:t.springs,high:id==='g63'||id==='niva',max:Math.min(345,Math.round(base.max*Math.pow(hp/base.hp,.28))),
     accel:2.8*Math.pow(hp/106,.62)*(1+.04*t.grip),braking:20+t.brakes*4,steer:1.28+t.grip*.1};
 }
@@ -65,9 +65,12 @@ export function readProfile(storage){
     const t=p.tunes[id]={...defaults(id),...p.tunes[id]};
     if(t.paint==null&&catalog[id].paint)t.paint=catalog[id].paint;
     for(const key of Object.keys(kits))if(!Number.isInteger(t[key])||!kits[key][t[key]])t[key]=0;
+    for(const [key,min,max,fallback] of [['fuel',0,55,55],['front',-8,10,0],['rear',-8,10,0],['slide',0,2,1],['diameter',65,125,90]])
+      t[key]=Number.isFinite(t[key])?Math.min(max,Math.max(min,t[key])):fallback;
     if(!Array.isArray(t.parts))t.parts=[];
   }
   p.avatar={skin:1,hair:0,style:0,top:1,color:0,jeans:0,shoes:0,...p.avatar};
+  p.homes??={};p.driftBest??=0;
   p.jobs={taxi:0,courier:0,parking:0,...p.jobs};
   if(!p.owned.includes(p.selected))p.selected='priora';
   return p;

@@ -25,6 +25,7 @@ export function dispatch({scene,p,save,toast,release}){
   function mark(){
     const target=world.goal=job.route[job.step];
     marker.position.set(target.x,.075,target.z);
+    bay.rotation.y=target.yaw;
     marker.visible=true;hint.hidden=false;
     bay.visible=job.kind==='parking';hoop.visible=!bay.visible;
     gold.color.setHex(0xffc049);

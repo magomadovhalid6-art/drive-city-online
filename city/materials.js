@@ -17,7 +17,7 @@ export function streetSurface() {
   const tiling=2300/6;
   const map=groundTexture("asphalt_01.jpg",tiling);
   const normalMap=groundTexture("roadnormal.jpg",tiling,true);
-  return new T.MeshStandardMaterial({map,normalMap,normalScale:new T.Vector2(.32,.32),roughness:.9});
+  return new T.MeshPhongMaterial({map,normalMap,normalScale:new T.Vector2(.32,.32),shininess:9,specular:0x111111});
 }
 
 // Витрины с разным освещением, полками, отражениями и оконными переплётами.
