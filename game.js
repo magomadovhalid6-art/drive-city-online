@@ -17,7 +17,7 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: "high-performance",
   alpha: false
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.4));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
@@ -32,7 +32,7 @@ scene.add(hemiLight);
 const sun = new THREE.DirectionalLight(0xfff0d8, 3);
 sun.position.set(-60, 100, 50);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(1024, 1024);
 scene.add(sun);
 
 // ВРЕМЯ СУТОК И ГРАФИКА
@@ -54,10 +54,10 @@ function setTimeMode(mode) {
 }
 function setGraphicsQuality(level) {
   graphicsQuality = ["low", "medium", "high"].includes(level) ? level : "medium";
-  const limits = { low: 1, medium: 1.35, high: 1.8 };
+  const limits = { low: 1, medium: 1.2, high: 1.5 };
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, limits[graphicsQuality]));
   renderer.shadowMap.enabled = graphicsQuality !== "low";
-  sun.shadow.mapSize.set(graphicsQuality === "high" ? 2048 : 1024, graphicsQuality === "high" ? 2048 : 1024);
+  sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.needsUpdate = true;
   renderer.setSize(window.innerWidth, window.innerHeight);
   document.querySelectorAll("[data-quality]").forEach((button) => {
@@ -674,7 +674,7 @@ function loadPriora(requestToken = ++vehicleLoadToken) {
         currentPlayerModel = modelPivot;
         activeCar.add(modelPivot);
         if (selectedPaint !== null) applyBodyPaint(selectedPaint);
-        // Интерьер не используется: камера всегда снаружи автомобиля.
+        // Салон Priora создаётся отдельно и используется в режиме камеры от первого лица.
 
         console.log("3D Priora загружена и выровнена:", urls[index]);
         showToast("3D PRIORA ЗАГРУЖЕНА!");
@@ -690,8 +690,11 @@ function loadPriora(requestToken = ++vehicleLoadToken) {
   tryLoad(0);
 }
 
+// Интерьер устанавливается внутри машины и виден при переключении на камеру водителя.
+addPrioraInterior();
+
 // ДВУСТОРОННИЙ ТРАФИК: ПРАВАЯ И ЛЕВАЯ ПОЛОСЫ ИМЕЮТ РАЗНЫЕ НАПРАВЛЕНИЯ
-for (let i = 0; i < 12; i++) {
+for (let i = 0; i < 8; i++) {
   const car = createCar([0x222222, 0x174b9b, 0x9c2020, 0xeeeeee, 0x52615b, 0x8c8f94][i % 6], i % 4);
   const direction = i % 2 === 0 ? 1 : -1;
   const laneX = direction === 1 ? -4.1 : 4.1;
@@ -860,7 +863,7 @@ async function loadRealisticCityAssets() {
     const nearestBuildings=cityBuildingGroups.map(item=>{
       const distance=Math.min(...centers.map(c=>Math.hypot(item.x-c.x,item.z-c.z)));
       return {item,distance};
-    }).sort((a,b)=>a.distance-b.distance).slice(0,30);
+    }).sort((a,b)=>a.distance-b.distance).slice(0,14);
     for(let i=0;i<nearestBuildings.length;i++){
       const item=nearestBuildings[i].item;
       item.group.visible=false;
@@ -881,7 +884,7 @@ async function loadRealisticCityAssets() {
     const selectedTrees=cityTreeGroups.map(item=>{
       const distance=Math.min(...centers.map(c=>Math.hypot(item.x-c.x,item.z-c.z)));
       return {item,distance};
-    }).sort((a,b)=>a.distance-b.distance).slice(0,20);
+    }).sort((a,b)=>a.distance-b.distance).slice(0,12);
     selectedTrees.forEach(({item},i)=>{
       item.group.visible=false;
       const source=treeSources[i%treeSources.length];
@@ -896,7 +899,7 @@ async function loadRealisticCityAssets() {
   if(assets.grassClump){
     const grassSpots=[
       [-27,-132],[-19,-116],[25,-128],[32,-111],[-28,112],[-18,132],[24,114],[31,133],
-      [548,142],[565,153],[688,-142],[704,-153],[-548,142],[-565,153],[-688,-142],[-704,-153]
+      [548,142],[565,153],[688,-142],[704,-153]
     ];
     grassSpots.forEach(([x,z],i)=>{
       const model=prepare(assets.grassClump,2.25+(i%3)*.22,"y");
@@ -917,7 +920,7 @@ async function loadRealisticCityAssets() {
       scene.remove(t.mesh);scene.add(replacement);t.mesh=replacement;
     }
     for(const side of [-1,1]){
-      for(let z=-270,index=0;z<=280;z+=110,index++){
+      for(let z=-240,index=0;z<=240;z+=160,index++){
         const source=carModels[(index+(side>0?1:0))%carModels.length];
         const parked=prepare(source,4.8,"length");
         parked.position.set(side*13.5,parked.position.y,z);
@@ -1116,6 +1119,44 @@ bindButton("walkForwardBtn","gas");
 bindButton("walkBackBtn","brake");
 bindButton("walkLeftBtn","left");
 bindButton("walkRightBtn","right");
+
+// СЕНСОРНЫЙ РУЛЬ: плавное управление поворотом пальцем на экране iPhone.
+const steeringWheel = document.getElementById("steeringWheel");
+if (steeringWheel) {
+  let wheelPointerId = null;
+  let wheelStartX = 0;
+  let wheelValue = 0;
+  const setWheel = (value) => {
+    wheelValue = Math.max(-1, Math.min(1, value));
+    keys.left = wheelValue < -0.12;
+    keys.right = wheelValue > 0.12;
+    steeringWheel.style.setProperty("--wheel-angle", (wheelValue * 125) + "deg");
+    steeringWheel.setAttribute("aria-valuenow", String(Math.round(wheelValue * 100)));
+  };
+  steeringWheel.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    wheelPointerId = event.pointerId;
+    wheelStartX = event.clientX;
+    steeringWheel.setPointerCapture?.(event.pointerId);
+    setWheel(0);
+  });
+  steeringWheel.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== wheelPointerId) return;
+    event.preventDefault();
+    setWheel((event.clientX - wheelStartX) / 58);
+  });
+  const releaseWheel = (event) => {
+    if (event.pointerId !== wheelPointerId) return;
+    wheelPointerId = null;
+    setWheel(0);
+  };
+  ["pointerup","pointercancel","lostpointercapture"].forEach((name) => steeringWheel.addEventListener(name, releaseWheel));
+  steeringWheel.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft") setWheel(-1);
+    if (event.key === "ArrowRight") setWheel(1);
+    if (event.key === "Enter" || event.key === " ") setWheel(0);
+  });
+}
 
 const gearButtons = document.querySelectorAll("[data-gear]");
 gearButtons.forEach((button) => button.addEventListener("click", () => {
@@ -1595,7 +1636,7 @@ function animate() {
 
       const steeringPower = Math.min(Math.abs(speed) / 7, 1);
       const steerInput = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
-      heading += steerInput * 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
+      heading -= steerInput * 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
       const forward = new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
       const nextX = activeCar.position.x + forward.x * speed * dt;
       const nextZ = activeCar.position.z + forward.z * speed * dt;
@@ -1611,7 +1652,7 @@ function animate() {
           const conditionEl=document.getElementById("carCondition");
           if(conditionEl){conditionEl.textContent=carCondition+"%";conditionEl.style.color=carCondition<35?"#ff6868":"#c8f169";}
         }
-        speed=-speed*.16;
+        speed=0;
       }
       for(const t of traffic){
         t.mesh.position.z+=t.speed*t.direction*dt;
@@ -1620,12 +1661,18 @@ function animate() {
         if(t.direction===1&&t.mesh.position.z>activeCar.position.z+65)t.mesh.position.z=activeCar.position.z-210-Math.random()*45;
         else if(t.direction===-1&&t.mesh.position.z<activeCar.position.z-65)t.mesh.position.z=activeCar.position.z+210+Math.random()*45;
       }
-      const cameraDistance=cameraMode==="first"?.22:9;
-      const cameraHeight=cameraMode==="first"?1.48:4.8;
-      const desiredCamera=new THREE.Vector3(activeCar.position.x-Math.sin(heading)*cameraDistance,cameraHeight,activeCar.position.z-Math.cos(heading)*cameraDistance);
-      camera.position.lerp(desiredCamera,1-Math.exp(-dt*7));
-      const cameraFocus=new THREE.Vector3(activeCar.position.x+Math.sin(heading)*(cameraMode==="first"?7:1.8),cameraMode==="first"?1.45:1.1,activeCar.position.z+Math.cos(heading)*(cameraMode==="first"?7:1.8));
-      camera.lookAt(cameraFocus);
+      if(cameraMode==="first"){
+        activeCar.updateMatrixWorld(true);
+        const cockpitEye=new THREE.Vector3(-0.55,1.48,-0.18).applyMatrix4(activeCar.matrixWorld);
+        const cockpitLook=new THREE.Vector3(-0.55,1.28,8).applyMatrix4(activeCar.matrixWorld);
+        camera.position.lerp(cockpitEye,1-Math.exp(-dt*12));
+        camera.lookAt(cockpitLook);
+      }else{
+        const desiredCamera=new THREE.Vector3(activeCar.position.x-Math.sin(heading)*9,4.8,activeCar.position.z-Math.cos(heading)*9);
+        camera.position.lerp(desiredCamera,1-Math.exp(-dt*7));
+        const cameraFocus=new THREE.Vector3(activeCar.position.x+Math.sin(heading)*1.8,1.1,activeCar.position.z+Math.cos(heading)*1.8);
+        camera.lookAt(cameraFocus);
+      }
     }
     for(let i=smokePuffs.length-1;i>=0;i--){
       const p=smokePuffs[i];p.life-=dt;p.mesh.position.y+=dt*.72;p.mesh.scale.multiplyScalar(1+dt*.75);
