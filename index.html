@@ -44,6 +44,16 @@
     <button class="icon-btn glass camera-switch" id="cameraBtn" aria-label="Сменить камеру">КАМЕРА</button>
   </div>
 
+  <button class="mini-map glass" id="miniMapBtn" type="button" aria-label="Открыть карту города">
+    <canvas id="miniMapCanvas" width="220" height="220"></canvas><span>КАРТА ГОРОДА</span>
+  </button>
+  <div class="world-map-overlay" id="worldMapOverlay" aria-hidden="true">
+    <div class="world-map-window">
+      <div class="world-map-header"><div><small>DRIVE CITY ONLINE</small><h2>КАРТА ГОРОДА</h2><p id="mapCoordinates">ВАША ПОЗИЦИЯ</p></div><button id="closeWorldMap" type="button" aria-label="Закрыть карту">×</button></div>
+      <div class="world-map-canvas-wrap"><canvas id="worldMapCanvas" width="900" height="900"></canvas></div>
+      <div class="world-map-footer"><span>● ВАША МАШИНА</span><span>━ ДОРОГИ</span><span>■ КВАРТАЛЫ</span></div>
+    </div>
+  </div>
   <div class="bottom-left">
     <div class="hint glass">
       <span id="playerHudName">ВОДИТЕЛЬ</span>
