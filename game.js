@@ -206,18 +206,12 @@ function addStreetLamp(x, z) {
   scene.add(pole);
 }
 
-function addCityTree(x, z, scale = 1) {
-  const tree = new THREE.Group();
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 2.2, 7), treeTrunkMat);
-  trunk.position.y = 1.1;
-  tree.add(trunk);
-  const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35, 1), treeLeafMats[Math.floor(Math.random() * treeLeafMats.length)]);
-  crown.position.y = 2.75;
-  crown.scale.set(1, 1.18, 1);
-  tree.add(crown);
-  tree.position.set(x, 0, z);
-  tree.scale.setScalar(scale);
-  scene.add(tree);
+function addCityTree(x,z,scale=1){
+ const tree=new THREE.Group(), bark=new THREE.MeshStandardMaterial({color:0x60432d,roughness:1});
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.3,3.2,10),bark);trunk.position.y=1.6;trunk.castShadow=true;tree.add(trunk);
+ for(let b=0;b<4;b++){const br=new THREE.Mesh(new THREE.CylinderGeometry(.05,.11,1.35,7),bark);br.position.set(Math.cos(b*Math.PI/2)*.38,2.25,Math.sin(b*Math.PI/2)*.38);br.rotation.z=Math.cos(b*Math.PI/2)*-.55;br.rotation.x=Math.sin(b*Math.PI/2)*.55;tree.add(br);}
+ for(let k=0;k<7;k++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(k<3?1.02:.48,14,12),treeLeafMats[k%3]);leaf.position.set(k<3?(Math.random()-.5)*.5:Math.cos(k*Math.PI/2)*.75,2.8+(k<3?k*.58:Math.random()*.5),k<3?(Math.random()-.5)*.5:Math.sin(k*Math.PI/2)*.75);leaf.scale.set(1.1,1.12,1.08);leaf.castShadow=true;tree.add(leaf);}
+ tree.position.set(x,0,z);tree.scale.setScalar(scale);scene.add(tree);
 }
 
 function addDistrictBuilding(x, z, w, d, h, color) {
@@ -439,6 +433,33 @@ for (const side of [-1, 1]) {
     }
   }
 }
+
+
+// ЖИВАЯ ТРАВА И ПАРКОВЫЕ ЗОНЫ (InstancedMesh для производительности iPhone)
+const bladeGeo=new THREE.BufferGeometry();
+bladeGeo.setAttribute("position",new THREE.Float32BufferAttribute([0,0,0,-.07,.38,0,.07,.38,0,0,0,0,0,.32,.07,0,.32,-.07],3));bladeGeo.setIndex([0,1,2,3,4,5]);
+const blades=new THREE.InstancedMesh(bladeGeo,new THREE.MeshStandardMaterial({color:0x4f8138,roughness:1,side:THREE.DoubleSide}),3600);
+const bladeDummy=new THREE.Object3D();let bladeN=0;
+for(const c of [{x:-35,z:-120},{x:35,z:-120},{x:-35,z:120},{x:35,z:120},{x:-520,z:-260},{x:520,z:260}])for(let i=0;i<600;i++){
+ bladeDummy.position.set(c.x+(Math.random()-.5)*25,.12,c.z+(Math.random()-.5)*25);bladeDummy.rotation.y=Math.random()*Math.PI;const s=.45+Math.random()*.8;bladeDummy.scale.set(s,s,s);bladeDummy.updateMatrix();blades.setMatrixAt(bladeN++,bladeDummy.matrix);
+}
+blades.count=bladeN;blades.instanceMatrix.needsUpdate=true;scene.add(blades);
+const shopPoints=[];
+function signTexture(label,bg){const c=document.createElement("canvas");c.width=512;c.height=128;const x=c.getContext("2d");x.fillStyle=bg;x.fillRect(0,0,512,128);x.fillStyle="#fff";x.font="900 48px Arial";x.textAlign="center";x.textBaseline="middle";x.fillText(label,256,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+function addStreetShop(x,z,label,kind="market",side=1){
+ const g=new THREE.Group(),w=kind==="dealer"?20:13,d=kind==="dealer"?14:11,h=kind==="dealer"?6.5:5.2;
+ const wall=new THREE.MeshStandardMaterial({color:kind==="dealer"?0x9ca8ad:0xc9c4b8,roughness:.88}),glass=new THREE.MeshStandardMaterial({color:0x183342,metalness:.25,roughness:.18});
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wall);body.position.y=h/2;body.castShadow=true;g.add(body);
+ const fz=-side*(d/2+.04),display=new THREE.Mesh(new THREE.BoxGeometry(w*.78,h*.58,.12),glass);display.position.set(0,h*.43,fz);g.add(display);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(1.25,h*.66,.16),new THREE.MeshStandardMaterial({color:0x30383c}));door.position.set(w*.32,h*.34,fz-.02);g.add(door);
+ const sign=new THREE.Mesh(new THREE.BoxGeometry(w*.88,1.05,.2),new THREE.MeshStandardMaterial({map:signTexture(label,kind==="dealer"?"#172d40":kind==="fuel"?"#8b302b":"#174b36")}));sign.position.set(0,h-.15,fz-.08);g.add(sign);
+ const canopy=new THREE.Mesh(new THREE.BoxGeometry(w+1,.22,1.65),new THREE.MeshStandardMaterial({color:0x30383c}));canopy.position.set(0,h*.65,fz-side*.8);g.add(canopy);
+ if(kind==="fuel")for(let i=0;i<3;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.8,1.5,.65),new THREE.MeshStandardMaterial({color:0xe9e9e4}));p.position.set(-w*.25+i*w*.25,.75,fz-side*3);g.add(p);}
+ g.position.set(x,0,z);scene.add(g);addCollider(x,z,w/2+.8,d/2+.8);shopPoints.push({x,z,label,kind});
+}
+for(const side of [-1,1]){addStreetShop(side*36,-82,"MINI MARKET","market",side);addStreetShop(side*36,82,"AUTO PARTS","market",side);addStreetShop(side*47,185,"АЗС DRIVE","fuel",side);addStreetShop(side*55,-220,"АВТОСАЛОН","dealer",side);}
+const shrubMat=new THREE.MeshStandardMaterial({color:0x35663a,roughness:1});
+for(const p of [{x:-25,z:-130},{x:25,z:-130},{x:-25,z:130},{x:25,z:130}])for(let i=0;i<9;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.7,10,8),shrubMat);b.position.set(p.x+(Math.random()-.5)*17,.48,p.z+(Math.random()-.5)*16);b.scale.y=.72;scene.add(b);}
 
 // ПРОЦЕДУРНАЯ МАШИНА ДЛЯ ДРУГИХ АВТОМОБИЛЕЙ
 function createCar(color = 0x202020, variant = 0) {
@@ -1352,6 +1373,29 @@ if ("ResizeObserver" in window) {
 }
 resize();
 
+
+// КАРТА ИГРОВОГО МИРА: интерактивная схема дорог, районов, магазинов и текущей позиции.
+const mapOverlay=document.getElementById("worldMapOverlay"),worldCanvas=document.getElementById("worldMapCanvas"),worldCtx=worldCanvas?.getContext("2d"),miniCtx=document.getElementById("miniMapCanvas")?.getContext("2d");
+function drawLiveMap(ctx,size,zoom=1){
+ if(!ctx)return;const ext=1150,s=size/(ext*2)*zoom,px=x=>size/2+x*s,py=z=>size/2+z*s;
+ ctx.clearRect(0,0,size,size);ctx.fillStyle="#476247";ctx.fillRect(0,0,size,size);
+ ctx.fillStyle="#5d8052";for(const p of [{x:-35,z:-120},{x:35,z:-120},{x:-35,z:120},{x:35,z:120},{x:-520,z:-260},{x:520,z:260}])ctx.fillRect(px(p.x-14),py(p.z-14),28*s,28*s);
+ ctx.strokeStyle="#b9b8a8";ctx.lineCap="round";ctx.lineWidth=Math.max(2,12*s);
+ for(const a of [-1100,-900,-700,-500,500,700,900,1100]){ctx.beginPath();ctx.moveTo(px(a),py(-1150));ctx.lineTo(px(a),py(1150));ctx.stroke();ctx.beginPath();ctx.moveTo(px(-1150),py(a));ctx.lineTo(px(1150),py(a));ctx.stroke();}
+ ctx.lineWidth=Math.max(2,11*s);for(const x of [-398,-318,-238,-158,-78,0,78,158,238,318,398]){ctx.beginPath();ctx.moveTo(px(x),py(-440));ctx.lineTo(px(x),py(440));ctx.stroke();}
+ for(const z of [-400,-300,-200,-100,0,100,200,300,400])for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(px(side*75),py(z));ctx.lineTo(px(side*440),py(z));ctx.stroke();}
+ ctx.strokeStyle="#e5dfc5";ctx.lineWidth=Math.max(1,4*s);ctx.beginPath();ctx.moveTo(px(0),py(-1150));ctx.lineTo(px(0),py(1150));ctx.stroke();
+ ctx.fillStyle="#8b9890";for(const side of [-1,1])for(const x of [112,192])for(const z of [-360,-280,-200,-120,-40,40,120,200,280,360])ctx.fillRect(px(side*x-11),py(z-12),22*s,24*s);
+ for(const p of shopPoints||[]){ctx.fillStyle=p.kind==="fuel"?"#df9b45":p.kind==="dealer"?"#7cb6d2":"#d5e0a1";const q=Math.max(4,6*s);ctx.fillRect(px(p.x)-q/2,py(p.z)-q/2,q,q);}
+ const x=activeCar.position.x,z=activeCar.position.z;ctx.save();ctx.translate(px(x),py(z));ctx.rotate(-heading);ctx.fillStyle="#c8f169";ctx.strokeStyle="#152016";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-12*s);ctx.lineTo(8*s,9*s);ctx.lineTo(0,5*s);ctx.lineTo(-8*s,9*s);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+}
+function refreshMaps(){drawLiveMap(miniCtx,300,.32);if(mapOverlay?.classList.contains("open")){drawLiveMap(worldCtx,1100,1);const c=document.getElementById("worldMapCoords");if(c)c.textContent="ВАША ПОЗИЦИЯ: "+Math.round(activeCar.position.x)+" / "+Math.round(activeCar.position.z)+" М";}}
+document.getElementById("openWorldMap")?.addEventListener("click",()=>{mapOverlay.classList.add("open");mapOverlay.setAttribute("aria-hidden","false");refreshMaps();});
+document.getElementById("closeWorldMap")?.addEventListener("click",()=>{mapOverlay.classList.remove("open");mapOverlay.setAttribute("aria-hidden","true");});
+document.getElementById("centerWorldMap")?.addEventListener("click",refreshMaps);
+mapOverlay?.addEventListener("click",e=>{if(e.target===mapOverlay)mapOverlay.classList.remove("open");});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")mapOverlay?.classList.remove("open");});
+
 // ИГРОВОЙ ЦИКЛ
 function animate() {
   requestAnimationFrame(animate);
@@ -1437,11 +1481,13 @@ function animate() {
     camera.lookAt(cameraFocus);
 
     updateHUD();
+    if(Math.floor(performance.now()/220)%2===0)refreshMaps();
   } else {
     camera.position.set(0, 9, -15);
     camera.lookAt(0, 0, 0);
   }
 
+  if(!started&&Math.floor(performance.now()/600)%2===0)refreshMaps();
   renderer.render(scene, camera);
 }
 
