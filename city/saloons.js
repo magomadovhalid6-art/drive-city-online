@@ -50,6 +50,8 @@ export function saloon(id,t,lamps){
   const brake=metal(0xe53419), lampsRed=metal(0x950015,.36,.19);
   lampsRed.emissive.set(0xff0011);lampsRed.emissiveIntensity=.58;lamps.add(lampsRed);
   const led=new T.MeshBasicMaterial({color:0xe6f8ff,toneMapped:false,side:T.DoubleSide});
+  paint.name='Body';glass.name='Windows';lampsRed.name='Tail';led.name='LED';
+  if(rim!==chrome)rim.name='Rims';
   const buckets=new Map();
   function add(geo,mat,group=root){
     if(!buckets.has(group))buckets.set(group,new Map());

@@ -1,3 +1,4 @@
+import {coupe,disposeCar} from './city/fleet.js';
 import {instrumentPhoto} from './city/instruments.js';
 import {interior} from './city/interiors.js';
 import {dispatch} from './city/dispatch.js';
@@ -361,11 +362,11 @@ function customizeFinish(material,height,finish) {
   };
 }
 // Копии используют общую геометрию, у каждого водителя свои материалы.
-async function remotePriora(finish){
+async function remotePriora(finish,lamps=new Set()){
   prioraCache??=prioraSource();
-  const source=(await prioraCache).clone(true);
+  const source=(await prioraCache.catch(error=>{prioraCache=null;throw error})).clone(true);
   source.traverse(mesh=>{if(mesh.isMesh)mesh.material=mesh.material.clone()});
-  return createPriora(source,finish,new Set());
+  return createPriora(source,finish,lamps);
 }
 function dressVehicle(mesh,height,finish){
   customizeFinish(mesh.material,height,finish);
@@ -378,44 +379,39 @@ async function loadSelectedVehicle(id){
   const entry=vehicleCatalog[id];
   activeCar.userData.high=id==="niva"||id==="g63";
   const type=carTypes[entry.type];
-  rearLamps.clear();
-  if(currentPlayerModel){
-    activeCar.remove(currentPlayerModel);
-    if(currentPlayerModel.isMesh)currentPlayerModel.material.dispose();
-    if(currentPlayerModel.userData.wheels)releaseObject(currentPlayerModel);
-    currentPlayerModel=null;
-  }
+  const lamps=new Set(),finish=tuningState;
+  let next;
   try{
     if(entry.length||id==="bmw"||id==="benz"){
-      currentPlayerModel=saloon(id,tuningState,rearLamps);
+      next=await coupe(id,finish,lamps);
     }else if(id==="priora"){
-      prioraCache??=prioraSource();
-      const source=await prioraCache;
-      if(token!==vehicleLoadToken)return false;
-      currentPlayerModel=createPriora(source,tuningState,rearLamps);
+      next=await remotePriora(finish,lamps);
     }else{
       const data=await cityModel(type.name,type.length);
-      if(token!==vehicleLoadToken)return false;
-      currentPlayerModel=new THREE.Mesh(data.Near,data.mat.clone());
-      currentPlayerModel.castShadow=currentPlayerModel.receiveShadow=true;
-      dressVehicle(currentPlayerModel,data.size.y,tuningState);
+      next=new THREE.Mesh(data.Near,data.mat.clone());
+      next.castShadow=next.receiveShadow=true;
+      dressVehicle(next,data.size.y,finish);
     }
-    activeCar.add(currentPlayerModel);
+    if(!next.children.length&&!next.isMesh)throw Error('Пустая модель');
+  }catch(error){
+    if(token!==vehicleLoadToken)return false;
+    console.warn('Резервная модель',id,error);
+    lamps.clear();
+    next=saloon('granta',{...finish,paint:finish.paint??0x51637a},lamps);
+    next.userData.local=true;
+    showToast('Не загрузился GLB. Показан резервный кузов');
+  }
+  if(token!==vehicleLoadToken){disposeCar(next);return false}
+  disposeCar(currentPlayerModel);
+  rearLamps.clear();for(const m of lamps)rearLamps.add(m);
+  currentPlayerModel=next;activeCar.add(next);activeCar.visible=true;
     const [width,y,z]=id==="priora"?[.69,.78,2.21]:entry.length?[.68,id==="g63"?.53:.88,entry.length*.51]:type?.tail||[.68,.88,2.53];
     for(const s of tailSprites)s.position.set(Math.sign(s.position.x)*width,y,-z);
     showCockpit();rebuildTuning(id);
     if(!started){tailPool.visible=false;for(const sprite of tailSprites)sprite.visible=false}
     garage.draw();
     return true;
-  }catch(error){
-    if(token!==vehicleLoadToken)return false;
-    if(id==="priora")prioraCache=null;
-    console.warn("Ошибка загрузки автомобиля",error);
-    showToast("Не удалось загрузить машину. Проверь сеть или выбери другую.");
-    return false;
-  }
 }
-
 
 // УПРАВЛЕНИЕ: РУЛЬ, ПЕДАЛИ И МЕХАНИЧЕСКИЙ СЕЛЕКТОР D/R/N
 const keys = { gas: false, brake: false, handbrake: false, left: false, right: false };
@@ -600,7 +596,7 @@ document.getElementById("backBtn").addEventListener("click",()=>{
   showCockpit();
   work.clear();network.close();saveProgress();closeWorldMap.click();
   ui.go('home');
-  ++vehicleLoadToken;
+
 });
 window.addEventListener("keydown",e=>{
   if(!started||e.repeat||e.target.tagName==='INPUT'||document.querySelector('dialog[open]'))return;
@@ -658,6 +654,7 @@ async function startTrip(){
     startEngineAudio();if(engineGain)engineGain.gain.setValueAtTime(0,audioContext.currentTime);
     await wait(85);garage.close();scene.add(activeCar,person);
     avatar.dress(p.avatar);avatar.walk(0);person.visible=false;
+    resetView();cameraMode="third";activeCar.rotation.set(0,0,0);
     if(!await loadSelectedVehicle(p.selected))throw Error('Не удалось загрузить автомобиль');
     Object.assign(dynamics,chassis());
     driveStats=performanceFor(p.selected,tuningState);

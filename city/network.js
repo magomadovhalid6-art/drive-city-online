@@ -3,7 +3,8 @@ import {accessories} from './trim.js';
 import {$,copy} from './menu.js';
 import {districts} from './traffic.js?v=1.4';
 import {catalog,defaults} from './profile.js';
-import {saloon,releaseObject} from './saloons.js';
+import {coupe,disposeCar} from './fleet.js';
+import {releaseObject} from './saloons.js';
 import {carTypes} from './vehicles.js';
 import {model} from './assets.js';
 import {painted} from './materials.js';
@@ -56,7 +57,7 @@ export function online({releaseInputs,p,scene,remotePriora,dressVehicle,getMap,s
     const c=cars.get(id);if(!c)return;
     if(c.walker){scene.remove(c.walker.person);releaseObject(c.walker.person)}
     if(c.trim)releaseObject(c.trim);
-    scene.remove(c.group);if(c.custom)releaseObject(c.custom);
+    scene.remove(c.group);disposeCar(c.custom);
     if(c.shared)c.shared.traverse(part=>{if(part.isMesh)part.material.dispose()});
     c.tag.material.map.dispose();c.tag.material.dispose();cars.delete(id);
   }
@@ -91,7 +92,9 @@ export function online({releaseInputs,p,scene,remotePriora,dressVehicle,getMap,s
     t.exhaust=[1,2].includes(s.exhaust)?s.exhaust:0;t.spoiler=s.spoiler===true;
     c.trim=new T.Group();accessories(code,t,c.trim);group.add(c.trim);
     if(entry.length||code==='bmw'||code==='benz'){
-      c.custom=saloon(code,t,new Set());group.add(c.custom);
+      const model=await coupe(code,t,new Set());
+      if(cars.get(s.id)!==c){disposeCar(model);return}
+      c.custom=model;group.add(c.custom);
     }else{
       let mesh;
       // Ограничиваем число тяжёлых копий Priora на телефонах.
