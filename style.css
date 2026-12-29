@@ -1276,3 +1276,50 @@ button {
  .menu-footer{padding:8px 15px 12px}
 }
 @media(max-height:700px) and (min-width:701px){.menu-hero{min-height:185px}.menu-content{padding-top:15px;padding-bottom:12px}.menu-content .choice{min-height:75px}}
+
+
+/* FIX: landscape iPhone menu must scroll as one page (no nested clipped scroller). */
+@media (max-width: 700px) and (orientation: landscape) {
+  .start-screen {
+    display: block !important;
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+    align-items: initial;
+    justify-content: initial;
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .menu-shell {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .menu-sidebar {
+    flex: 0 0 auto;
+  }
+  .menu-main {
+    flex: 0 0 auto;
+    min-height: 0;
+    height: auto !important;
+    overflow: visible !important;
+    touch-action: pan-y;
+  }
+  .menu-hero {
+    min-height: 135px;
+  }
+  .menu-content {
+    padding-bottom: 24px;
+  }
+  .menu-footer {
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+}
