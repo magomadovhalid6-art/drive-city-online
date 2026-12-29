@@ -1139,6 +1139,7 @@ updateGarageUI();
 
 // УПРАВЛЕНИЕ: РУЛЬ, ПЕДАЛИ И МЕХАНИЧЕСКИЙ СЕЛЕКТОР D/R/N
 const keys = { gas: false, brake: false, handbrake: false, left: false, right: false };
+let wheelSteerInput = 0;
 let speed = 0;
 let heading = 0;
 let gearMode = "D";
@@ -1175,6 +1176,7 @@ if (steeringWheel) {
   let wheelValue = 0;
   const setWheel = (value) => {
     wheelValue = Math.max(-1, Math.min(1, value));
+    wheelSteerInput = wheelValue;
     keys.left = wheelValue < -0.12;
     keys.right = wheelValue > 0.12;
     steeringWheel.style.setProperty("--wheel-angle", (wheelValue * 125) + "deg");
@@ -1752,7 +1754,7 @@ function animate() {
       else speed *= keys.handbrake ? 0.90 : 0.988;
 
       const steeringPower = Math.min(Math.abs(speed) / 7, 1);
-      const steerInput = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+      const steerInput = Math.abs(wheelSteerInput) > 0.08 ? wheelSteerInput : (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
       heading -= steerInput * 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
       const forward = new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
       const nextX = activeCar.position.x + forward.x * speed * dt;
