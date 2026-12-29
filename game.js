@@ -1561,13 +1561,11 @@ function animate() {
     }
     if(playerMode==="car"&&carCondition<55&&performance.now()-lastSmokeAt>1350){lastSmokeAt=performance.now();spawnSmokePuff();}
     updateHUD();
-    if(Math.floor(performance.now()/220)%2===0)refreshMaps();
   } else {
     camera.position.set(0, 9, -15);
     camera.lookAt(0, 0, 0);
   }
 
-  if(!started&&Math.floor(performance.now()/600)%2===0)refreshMaps();
   renderer.render(scene, camera);
 }
 
