@@ -928,7 +928,8 @@ function showToast(message) {
 }
 
 async function loadSelectedVehicle() {
-  const config = vehicleCatalog[selectedCar] || vehicleCatalog.priora;
+  const modelId = selectedCar;
+  const config = vehicleCatalog[modelId] || vehicleCatalog.priora;
   const token = ++vehicleLoadToken;
   showToast("ЗАГРУЖАЕМ: " + config.name);
   if (selectedCar === "priora") {
@@ -936,10 +937,10 @@ async function loadSelectedVehicle() {
     return;
   }
   try {
-    let promise = vehicleGLBCache.get(selectedCar);
+    let promise = vehicleGLBCache.get(modelId);
     if (!promise) {
       promise = loadGLB(config.source);
-      vehicleGLBCache.set(selectedCar, promise);
+      vehicleGLBCache.set(modelId, promise);
     }
     const source = await promise;
     if (token !== vehicleLoadToken) return;
@@ -952,7 +953,7 @@ async function loadSelectedVehicle() {
     if (selectedPaint !== null) applyBodyPaint(selectedPaint);
     showToast(config.name + " ГОТОВА К ПОЕЗДКЕ");
   } catch (error) {
-    vehicleGLBCache.delete(selectedCar);
+    vehicleGLBCache.delete(modelId);
     console.warn("Не удалось загрузить выбранную GLB-модель:", error);
     showToast("GLB НЕ ЗАГРУЗИЛАСЬ — ПРОВЕРЬ ИНТЕРНЕТ");
   }
@@ -962,6 +963,11 @@ async function loadSelectedVehicle() {
 const carChoices = document.getElementById("carChoices");
 function updateGarageUI() {
   if (!carChoices) return;
+  const currentConfig = vehicleCatalog[selectedCar] || vehicleCatalog.priora;
+  const carDisplay = document.getElementById("carDisplay");
+  if (carDisplay) carDisplay.textContent = currentConfig.name;
+  const carSub = document.getElementById("carSub");
+  if (carSub) carSub.textContent = selectedCar === "priora" ? "URBAN SERIES" : "GLB 3D MODEL • FREE";
   carChoices.querySelectorAll("[data-car]").forEach((button) => {
     const model = button.dataset.car;
     const config = vehicleCatalog[model];
