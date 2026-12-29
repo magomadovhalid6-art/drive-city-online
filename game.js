@@ -441,7 +441,7 @@ for (const side of [-1, 1]) {
 }
 
 // ПРОЦЕДУРНАЯ МАШИНА ДЛЯ ДРУГИХ АВТОМОБИЛЕЙ
-function createCar(color = 0x202020) {
+function createCar(color = 0x202020, variant = 0) {
   const car = new THREE.Group();
 
   const paint = new THREE.MeshStandardMaterial({
@@ -452,11 +452,18 @@ function createCar(color = 0x202020) {
     color: 0x172b38, metalness: 0.4, roughness: 0.18
   });
 
-  // Скульптурный кузов, капот, крыша и остекление
-  box(2.05, 0.65, 4.5, paint, 0, 0.8, 0, car);
-  box(1.92, 0.12, 1.25, paint, 0, 1.12, 1.48, car);
-  box(1.92, 0.12, 1.05, paint, 0, 1.12, -1.55, car);
-  box(1.7, 0.75, 2.1, glass, 0, 1.48, -0.15, car);
+  // Четыре разные силуэта NPC: седан, хэтчбек, универсал и SUV.
+  const shapes = [
+    { width: 2.05, length: 4.5, cabin: 2.1, height: 1.48, wheelY: .48 },
+    { width: 1.95, length: 4.0, cabin: 1.95, height: 1.46, wheelY: .48 },
+    { width: 2.0, length: 4.8, cabin: 2.55, height: 1.52, wheelY: .5 },
+    { width: 2.15, length: 4.65, cabin: 2.2, height: 1.72, wheelY: .55 }
+  ];
+  const shape = shapes[variant % shapes.length];
+  box(shape.width, 0.65, shape.length, paint, 0, 0.8, 0, car);
+  box(shape.width - .13, 0.12, 1.25, paint, 0, 1.12, shape.length * .33, car);
+  box(shape.width - .13, 0.12, 1.05, paint, 0, 1.12, -shape.length * .34, car);
+  box(shape.width - .35, .75, shape.cabin, glass, 0, shape.height, -.12, car);
   const trimMat = new THREE.MeshStandardMaterial({ color: 0x171b1e, metalness: 0.72, roughness: 0.28 });
   const chromeMat = new THREE.MeshStandardMaterial({ color: 0x9ca6aa, metalness: 0.9, roughness: 0.2 });
   const tailMat = new THREE.MeshStandardMaterial({ color: 0xb51f20, emissive: 0x3a0505 });
@@ -481,14 +488,14 @@ function createCar(color = 0x202020) {
     color: 0xaaaaaa, metalness: 0.8, roughness: 0.25
   });
 
-  for (const x of [-1.05, 1.05]) {
-    for (const z of [-1.45, 1.45]) {
+  for (const x of [-shape.width * .51, shape.width * .51]) {
+    for (const z of [-shape.length * .32, shape.length * .32]) {
       const wheel = new THREE.Mesh(
         new THREE.CylinderGeometry(0.42, 0.42, 0.25, 24),
         wheelMat
       );
       wheel.rotation.z = Math.PI / 2;
-      wheel.position.set(x, 0.48, z);
+      wheel.position.set(x, shape.wheelY, z);
       car.add(wheel);
 
       const rim = new THREE.Mesh(
@@ -496,7 +503,7 @@ function createCar(color = 0x202020) {
         rimMat
       );
       rim.rotation.z = Math.PI / 2;
-      rim.position.set(x * 1.01, 0.48, z);
+      rim.position.set(x * 1.01, shape.wheelY, z);
       car.add(rim);
     }
   }
@@ -649,7 +656,7 @@ function loadPriora() {
 
 // ДВУСТОРОННИЙ ТРАФИК: ПРАВАЯ И ЛЕВАЯ ПОЛОСЫ ИМЕЮТ РАЗНЫЕ НАПРАВЛЕНИЯ
 for (let i = 0; i < 12; i++) {
-  const car = createCar([0x222222, 0x174b9b, 0x9c2020, 0xeeeeee][i % 4]);
+  const car = createCar([0x222222, 0x174b9b, 0x9c2020, 0xeeeeee, 0x52615b, 0x8c8f94][i % 6], i % 4);
   const direction = i % 2 === 0 ? 1 : -1;
   const laneX = direction === 1 ? -4.1 : 4.1;
   const startZ = direction === 1 ? -48 - Math.floor(i / 2) * 48 : 48 + Math.floor(i / 2) * 48;
@@ -1003,6 +1010,56 @@ function applyBodyPaint(hex) {
   showToast("ЦВЕТ КУЗОВА ИЗМЕНЁН");
 }
 document.querySelectorAll("[data-paint]").forEach((button) => button.addEventListener("click", () => applyBodyPaint(Number(button.dataset.paint))));
+
+// ДОПОЛНИТЕЛЬНЫЙ ВНЕШНИЙ ТЮНИНГ: спойлер, диски, высота и тонировка.
+const tuningState = { spoiler: false, rims: "sport", ride: "stock", glass: "clear" };
+const tuningParts = new THREE.Group();
+activeCar.add(tuningParts);
+function rebuildTuning() {
+  tuningParts.clear();
+  const carbon = new THREE.MeshStandardMaterial({ color: 0x101417, metalness: .72, roughness: .28 });
+  if (tuningState.spoiler) {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(1.65,.10,.34), carbon);
+    wing.position.set(0,1.52,-2.02);
+    tuningParts.add(wing);
+    for (const x of [-.58,.58]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(.09,.28,.09), carbon);
+      leg.position.set(x,1.38,-1.92);
+      tuningParts.add(leg);
+    }
+  }
+  if (tuningState.rims !== "sport") {
+    const dark = new THREE.MeshStandardMaterial({color:0x15191d,metalness:.8,roughness:.3});
+    activeCar.traverse(node => {
+      if(node.isMesh && node.geometry && node.geometry.type==="CylinderGeometry" && node.position.y>.25 && node.position.y<.8) {
+        const mats=Array.isArray(node.material)?node.material:[node.material];
+        mats.forEach(m=>{if(m && m.color && (m.color.getHex()===0xaaaaaa || m.color.getHex()===0x111111)) m.color.set(tuningState.rims==="dark"?dark.color:0xc2c8ca);});
+      }
+    });
+  }
+  activeCar.position.y = tuningState.ride==="low" ? -.12 : 0;
+  activeCar.traverse(node => {
+    if(node.isMesh && node.material) {
+      const mats=Array.isArray(node.material)?node.material:[node.material];
+      mats.forEach(m=>{if(m && m.transparent!==undefined && m.color && (m.metalness||0)>.1 && (m.roughness||1)<.35) {
+        m.color.setHex(tuningState.glass==="dark"?0x09131b:0x527b91);
+        m.transparent=tuningState.glass==="dark";
+        m.opacity=tuningState.glass==="dark"?.72:1;
+      }});
+    }
+  });
+}
+document.querySelectorAll("[data-tune]").forEach(button=>button.addEventListener("click",()=>{
+  tuningState[button.dataset.tune]=button.dataset.value==="on"?true:button.dataset.value==="off"?false:button.dataset.value;
+  localStorage.setItem("dco_tuning",JSON.stringify(tuningState));
+  rebuildTuning();
+  document.querySelectorAll("[data-tune]").forEach(b=>b.classList.toggle("active",b.dataset.tune===button.dataset.tune && b.dataset.value===button.dataset.value));
+  const status=document.getElementById("tuningStatus");
+  if(status) status.textContent="ТЮНИНГ ПРИМЕНЁН • "+button.textContent;
+}));
+try { Object.assign(tuningState,JSON.parse(localStorage.getItem("dco_tuning")||"{}")); } catch {}
+rebuildTuning();
+
 
 // ЗАПУСК
 const playBtn = document.getElementById("playBtn");
