@@ -907,6 +907,7 @@ const vehicleCatalog = {
   silverSedan: { name: "SILVER SEDAN", source: "https://mint.gg/free-3d-models/download/silver-sedan-car.glb", height: 4.5 },
   familySedan: { name: "90s FAMILY SEDAN", source: "https://mint.gg/free-3d-models/download/1990s-family-sedan.glb", height: 4.5 }
 };
+if (!vehicleCatalog[selectedCar]) selectedCar = "priora";
 const prices = Object.fromEntries(Object.keys(vehicleCatalog).map((id) => [id, 0]));
 let owned = Object.keys(vehicleCatalog);
 let vehicleLoadToken = 0;
