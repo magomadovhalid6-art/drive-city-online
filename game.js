@@ -1028,26 +1028,25 @@ function rebuildTuning() {
       tuningParts.add(leg);
     }
   }
-  if (tuningState.rims !== "sport") {
-    const dark = new THREE.MeshStandardMaterial({color:0x15191d,metalness:.8,roughness:.3});
-    activeCar.traverse(node => {
-      if(node.isMesh && node.geometry && node.geometry.type==="CylinderGeometry" && node.position.y>.25 && node.position.y<.8) {
-        const mats=Array.isArray(node.material)?node.material:[node.material];
-        mats.forEach(m=>{if(m && m.color && (m.color.getHex()===0xaaaaaa || m.color.getHex()===0x111111)) m.color.set(tuningState.rims==="dark"?dark.color:0xc2c8ca);});
+  activeCar.traverse(node => {
+    if(!node.isMesh || !node.geometry || node.geometry.type!=="CylinderGeometry" || node.position.y<.25 || node.position.y>.8) return;
+    const mats=Array.isArray(node.material)?node.material:[node.material];
+    mats.forEach(m=>{
+      if(!m || !m.color) return;
+      if(m.color.getHex()===0xaaaaaa || m.color.getHex()===0xc2c8ca || m.color.getHex()===0x15191d) {
+        m.color.setHex(tuningState.rims==="dark"?0x15191d:0xc2c8ca);
       }
     });
-  }
-  activeCar.position.y = tuningState.ride==="low" ? -.12 : 0;
-  activeCar.traverse(node => {
-    if(node.isMesh && node.material) {
-      const mats=Array.isArray(node.material)?node.material:[node.material];
-      mats.forEach(m=>{if(m && m.transparent!==undefined && m.color && (m.metalness||0)>.1 && (m.roughness||1)<.35) {
-        m.color.setHex(tuningState.glass==="dark"?0x09131b:0x527b91);
-        m.transparent=tuningState.glass==="dark";
-        m.opacity=tuningState.glass==="dark"?.72:1;
-      }});
-    }
   });
+  activeCar.position.y = tuningState.ride==="low" ? -.12 : 0;
+  if(tuningState.glass==="dark") {
+    const tint = new THREE.MeshStandardMaterial({color:0x08131b,transparent:true,opacity:.38,metalness:.15,roughness:.2,depthWrite:false});
+    for(const side of [-1,1]) {
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(1.48,.46,.035),tint);
+      pane.position.set(side*.78,1.52,-.12);
+      tuningParts.add(pane);
+    }
+  }
 }
 document.querySelectorAll("[data-tune]").forEach(button=>button.addEventListener("click",()=>{
   tuningState[button.dataset.tune]=button.dataset.value==="on"?true:button.dataset.value==="off"?false:button.dataset.value;
