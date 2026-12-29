@@ -1336,7 +1336,24 @@ button {
 
 
 /* CLEAN MENU / NO MONEY, MAP OR CAR PREVIEW PANELS */
-.left-panel,.mini-map,.balance-chip,.network .players,#menuMoney,#profileMoney{display:none!important}
+/* RESTORED DRIVING HUD: speedometer and live city map */
+.left-panel{display:block!important;visibility:visible!important}
+.mini-map{display:block!important;visibility:visible!important;position:fixed;z-index:8;top:82px;right:max(14px,env(safe-area-inset-right));width:clamp(104px,17vw,156px);height:clamp(104px,17vw,156px);border-radius:13px;overflow:hidden;background:#101a20e8;touch-action:manipulation}
+.mini-map span{position:absolute;left:6px;bottom:6px;font-size:7px;letter-spacing:1px;color:#e8f3e7;pointer-events:none}
+#miniMapCanvas{display:block;width:100%;height:100%}
+.world-map-overlay{position:fixed;inset:0;z-index:80;background:#05090edb;backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;padding:clamp(8px,2vw,24px)}
+.world-map-overlay.open{display:flex}
+.world-map-window{width:min(980px,100%);height:min(94dvh,900px);background:#101a20;border:1px solid #ffffff28;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 80px #000b}
+.world-map-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#17242c}
+.world-map-header small{font-size:9px;letter-spacing:2px;color:var(--lime)}
+.world-map-header h2{margin:3px 0;font:900 25px 'Barlow Condensed';color:white}
+.world-map-header p{margin:0;color:#aab8bd;font-size:10px}
+.world-map-header button{width:40px;height:40px;border:1px solid #ffffff30;border-radius:9px;background:#ffffff10;color:white;font-size:25px}
+.world-map-canvas-wrap{flex:1;min-height:0;background:#263a31;overflow:hidden}
+#worldMapCanvas{width:100%;height:100%;display:block}
+.world-map-footer{display:flex;align-items:center;justify-content:space-around;gap:9px;flex-wrap:wrap;padding:10px 12px;color:#dce7e1;font-size:9px}
+@media(max-width:700px){.left-panel{top:72px;left:10px;transform:scale(.88);transform-origin:top left}.mini-map{top:70px;right:10px;width:104px;height:104px}.world-map-window{height:96dvh}}
+@media(max-height:500px){.left-panel{top:54px;transform:scale(.76)}.mini-map{top:54px;width:92px;height:92px}}
 .right-stack{gap:9px}
 .exit-car-btn{display:none;position:fixed;z-index:9;right:max(16px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 154px);padding:12px 16px;border:1px solid #d5f18b88;border-radius:10px;background:#17241fdc;color:#eaffbd;font:900 10px Manrope;letter-spacing:.8px;box-shadow:0 8px 22px #0008;touch-action:manipulation}
 body.game-active .exit-car-btn{display:block}
