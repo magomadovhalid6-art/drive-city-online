@@ -350,6 +350,53 @@ for (const side of [-1, 1]) {
   }
 }
 
+// ГОРОДСКАЯ ИНФРАСТРУКТУРА: остановки, скамейки и урны.
+const streetMetal = new THREE.MeshStandardMaterial({color:0x303b40,metalness:.72,roughness:.36});
+const shelterGlass = new THREE.MeshStandardMaterial({color:0x7da4ad,metalness:.28,roughness:.22,transparent:true,opacity:.48});
+const benchWood = new THREE.MeshStandardMaterial({color:0x79583b,roughness:.82});
+const signBlue = new THREE.MeshStandardMaterial({color:0x176c9a,roughness:.55});
+const binMat = new THREE.MeshStandardMaterial({color:0x46535a,metalness:.4,roughness:.7});
+function addCityBusStop(x,z,side=1) {
+  const stop = new THREE.Group();
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(5.8,.22,2.1),streetMetal);
+  roof.position.set(0,3.05,0); stop.add(roof);
+  for(const sx of [-2.65,2.65]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(.12,3,.12),streetMetal);
+    post.position.set(sx,1.5,0); stop.add(post);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(.055,2.25,1.8),shelterGlass);
+    glass.position.set(sx*.91,1.62,0); stop.add(glass);
+  }
+  const backGlass = new THREE.Mesh(new THREE.BoxGeometry(5.2,2.2,.055),shelterGlass);
+  backGlass.position.set(0,1.62,.92); stop.add(backGlass);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(3.4,.16,.48),benchWood);
+  seat.position.set(0,.82,.48); stop.add(seat);
+  for(const sx of [-1.45,1.45]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(.1,.8,.1),streetMetal);
+    leg.position.set(sx,.4,.48); stop.add(leg);
+  }
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(.48,2.6,.16),signBlue);
+  sign.position.set(3.25,1.3,0); stop.add(sign);
+  const signTop = new THREE.Mesh(new THREE.BoxGeometry(.7,.5,.2),new THREE.MeshStandardMaterial({color:0xc8f169,emissive:0x33451a}));
+  signTop.position.set(3.25,2.65,0); stop.add(signTop);
+  const bin = new THREE.Mesh(new THREE.CylinderGeometry(.28,.32,.82,10),binMat);
+  bin.position.set(-3.45,.42,.3); stop.add(bin);
+  stop.position.set(x,0,z); stop.rotation.y=side<0?Math.PI:0;
+  scene.add(stop);
+}
+for(const side of [-1,1]) {
+  for(const z of [-300,-100,100,300]) addCityBusStop(side*91,z,side);
+  for(const z of [-250,-50,150,350]) {
+    const bench = new THREE.Group();
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(2.4,.14,.48),benchWood);
+    plank.position.y=.62; bench.add(plank);
+    for(const sx of [-.9,.9]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(.12,.62,.12),streetMetal);
+      leg.position.set(sx,.31,0); bench.add(leg);
+    }
+    bench.position.set(side*24,0,z); scene.add(bench);
+  }
+}
+
 // ПЕШЕХОДНЫЕ ПЕРЕХОДЫ НА ГЛАВНОЙ УЛИЦЕ
 const crosswalkMat = new THREE.MeshStandardMaterial({ color: 0xf0eee4, roughness: 0.9 });
 for (const z of [-180, -90, 0, 90, 180]) {
