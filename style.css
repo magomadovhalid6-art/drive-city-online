@@ -1361,3 +1361,15 @@ body.on-foot .exit-car-btn{bottom:calc(env(safe-area-inset-bottom) + 18px)}
  .exit-car-btn{bottom:calc(env(safe-area-inset-bottom) + 132px);padding:9px 12px}
  body.on-foot .exit-car-btn{bottom:calc(env(safe-area-inset-bottom) + 8px)}
 }
+
+
+/* DRIVE CITY MOBILE REWORK — touch steering wheel and stable iPhone rendering */
+#steeringWheel.steering-wheel{display:block!important;flex:0 0 auto;width:clamp(112px,17vh,142px)!important;height:clamp(112px,17vh,142px)!important;box-sizing:border-box;cursor:grab;touch-action:none;transform:rotate(var(--wheel-angle,0deg));}
+#steeringWheel .wheel-spoke{position:absolute;display:block;pointer-events:none;}
+#steeringWheel .wheel-spoke.top{left:calc(50% - 4px);top:5%;width:8px;height:40%;}
+#steeringWheel .wheel-spoke.left{left:8%;top:60%;width:40%;height:9px;transform:rotate(25deg);}
+#steeringWheel .wheel-spoke.right{right:8%;top:60%;width:40%;height:9px;transform:rotate(-25deg);}
+#steeringWheel .wheel-hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;}
+.steer #leftBtn,.steer #rightBtn{display:none!important;}
+@media(max-height:500px){#steeringWheel.steering-wheel{width:104px!important;height:104px!important;border-width:9px!important;}}
+@media(max-width:700px){.controls{gap:10px}.steer{min-width:0}#steeringWheel.steering-wheel{width:clamp(100px,16vh,126px)!important;height:clamp(100px,16vh,126px)!important}}
