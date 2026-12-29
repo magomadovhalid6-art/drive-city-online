@@ -1,5 +1,6 @@
 import * as T from '../vendor/three.js';
-import {roads,randomSeries,phaseAt,signal,districts} from './traffic.js';
+import {landmarks} from "./landmarks.js";
+import {randomSeries,phaseAt,signal,districts} from './traffic.js?v=1.3';
 import {planting} from "./planting.js";
 import {model} from "./assets.js";
 import {painted,showcases,streetSurface,facade,halo,environment} from './materials.js';
@@ -11,12 +12,12 @@ const side=7.6;
 const signNames=['КОФЕ','ПЕКАРНЯ','МАРКЕТ','АПТЕКА','ОТЕЛЬ','ГАЛЕРЕЯ','АВТОСАЛОН','АЗС   /   DRIVE','ПАРКИНГ','М О С К В А','Г Р О З Н Ы Й','D U B A I'];
 const signColors=['#8a3d2c','#b78045','#275046','#008976','#22324c','#443349','#165389','#db502e','#246aba','#17528a','#14705b','#1a6378'];
 
-function signage(index){
+function signage(index,dubai){
   const map=painted(512,96,(ctx,w,h)=>{
     ctx.fillStyle=signColors[index];ctx.fillRect(0,0,w,h);
     ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.font='800 51px Arial,sans-serif';
-    ctx.fillText(signNames[index],w/2,h/2+3,w-34);
+    ctx.fillText((dubai?['COFFEE','BAKERY','MARKET','PHARMACY','HOTEL','GALLERY','MOTORS','FUEL','PARKING']:[])[index]||signNames[index],w/2,h/2+3,w-34);
     ctx.fillStyle='#ffffff50';ctx.fillRect(0,h-5,w,3);
   });
   return new T.MeshBasicMaterial({map, toneMapped:false});
@@ -74,8 +75,12 @@ function batches(scene) {
   return {put,around};
 }
 
-export function buildCity(scene,colliders,sun) {
-  const rng=randomSeries(1976);
+export function buildCity(parent,colliders,sun,id) {
+  const scene=new T.Group(),theme=districts[id],roads=theme.grid;
+  scene.fog=parent.fog;parent.add(scene);
+  const rng=randomSeries(theme.seed),shared=new Set();
+  const dubai=id==='dubai',grozny=id==='grozny',water=[];
+
   const {put,around}=batches(scene);
   const cube=new T.BoxGeometry(),post=new T.CylinderGeometry(.5,.5,1,8);
   const ball=new T.SphereGeometry(.5,8,6);
@@ -89,6 +94,7 @@ export function buildCity(scene,colliders,sun) {
       const positions=[];
       scenery.set(name,positions);
       const load=model(name,length,axis).then(data=>{
+        shared.add(data.Near);shared.add(data.Far);shared.add(data.mat);
         for(const q of positions){
           for(const level of [1,2]){
             put(level===1?data.Near:data.Far,data.mat,q.x,q.y,q.z,q.scale,q.scale,q.scale,
@@ -115,9 +121,9 @@ export function buildCity(scene,colliders,sun) {
   const pavement=new T.MeshLambertMaterial({map:paving});
   const clay=new T.MeshLambertMaterial(), outline=new T.MeshBasicMaterial();
   const stoneWall=facade(false),glassWall=facade(true);
-  const shopSigns=signNames.map((_,i)=>signage(i));
+  const shopSigns=signNames.map((_,i)=>signage(i,dubai));
   const points=[],parks=[], lamps=[];
-  const sky=environment(scene);
+  const sky=environment(scene);parent.environment=scene.environment;
   const asphalt=streetSurface();
   const surface=new T.Mesh(new T.PlaneGeometry(2300,2300),asphalt);
   surface.rotation.x=-Math.PI/2;
@@ -132,7 +138,7 @@ export function buildCity(scene,colliders,sun) {
   const mark=(x,z,w,d,c=white)=>put(ground,outline,x,.024,z,w,1,d,c,0,0,215,false);
   const collider=(x,z,w,d)=>colliders.push({x,z,halfX:w/2,halfZ:d/2});
   const paintSign=(x,y,z,yaw,idx,width=8)=>put(cube,shopSigns[idx],x,y,z,width,width*.1875,.12,0xffffff,yaw,0,130,false);
-  const signIndex = x=>x<-250?11:x>250?10:9;
+  const signIndex = ()=>dubai?11:grozny?10:9;
 
   function tree(x,z,size,palm) {
     if(palm)placeModel('palm-tree',7.8,'y',x,.19,z,x+z,size,156);
@@ -249,37 +255,31 @@ export function buildCity(scene,colliders,sun) {
     points.push({x,z,label:dealer?'Автосалон':'Паркинг'});
   }
 
-  function skyline(x,z,city) {
-    const silver=0xdbe3e8, gold=0xeac886;
-    if(city===0) {
-      for(let k=0;k<15;k++){
-        const yaw=k*.080;
-        put(cube,glassWall,x,4+k*7,z,20,7.1,17,0xbbdefc,yaw);
-        b(x,7.4+k*7,z,20.3,.23,17.3,silver,yaw);
-      }
-      collider(x,z,24,24);
-      building(x+28,z+1,19,22,77,true,0xe6c094);
-      building(x+48,z+2,19,17,49,true,0xb6cce4);
-    } else if(city>0) {
-      b(x,5,z,24,10,23,0xffe8c8);
-      put(ball,clay,x,10.3,z,19,16,19,0x56a698);
-      put(cone,clay,x,19.5,z,.94,4,.94,gold);
-      for(const sx of [-1,1])for(const sz of [-1,1]) {
-        const u=x+sx*13,v=z+sz*13;
-        put(post,clay,u,14,v,2.3,28,2.3,0xffe6bd);
-        for(const y of [14,21,27]) put(post,clay,u,y,v,3.6,1.2,3.6,gold);
-        put(cone,clay,u,32,v,2.8,8,2.8,0x316969);
-      }
-      for(let k=-3;k<=3;k++)b(x+3.2*k,3.9,z-11.54,1.84,6.4,.16,0x375566);
-      collider(x,z,28,28);
-      building(x+31,z,19,22,70,true,0xf1e1c9);
-      put(cone,clay,x+31,77,z,18,14,18,gold);
-    } else {
-      placeModel('glass-skyscraper-tower',107,'y',x,0,z,Math.PI,1,365);
-      collider(x,z,26,26);
-      building(x+27,z,17,22,68,true,0xf2d4ad);
+  const sites=landmarks({b,put,cube,ball,clay,trim,cone,post,glassWall,collider,points,building,green,paintSign});
+  const river=new T.MeshStandardMaterial({color:dubai?0x11879f:grozny?0x377c80:0x42647c,
+    roughness:.2,metalness:.43,normalMap:asphalt.normalMap,normalScale:new T.Vector2(.27,.29)});
+  function waterfront(x,z,w,d){
+    const across=theme.axis==='z';
+    const W=w-(across?1:13),D=d-(across?13:1);
+    put(ground,river,x,.061,z,W,1,D,0xffffff,0,0,450,false);
+    water.push({x,z,w:W,d:D});collider(x,z,W,D);
+    for(const s of [-1,1]){
+      const X=x+s*(W/2+.63),Z=z+s*(D/2+.63);
+      b(X,.38,z,1.3,.76,D+2,stone);b(x,.38,Z,W,.76,1.3,stone);
+      b(X,.91,z,.16,.13,D,iron);b(x,.91,Z,W,.13,.16,iron);
+      for(let k=-D/2;k<D/2;k+=5)b(X,.82,z+k,.13,.25,.13,iron);
+      for(let k=-W/2;k<W/2;k+=5)b(x+k,.82,Z,.13,.25,.13,iron);
+      if(across)for(let k=-W/2+6;k<W/2;k+=18)tree(x+k,Z+s*3,1,false);
+      else for(let k=-D/2+6;k<D/2;k+=18)tree(X+s*3,z+k,1,dubai);
     }
-    points.push({x,z,label:city===0?'Сити':city>0?'Площадь':'Башня'});
+    if(dubai && z===50)sites.sail(x,z);
+    else if(dubai || Math.abs(x)<160){
+      for(const s of [-1,1]){
+        const X=x+s*W*.27,Z=z+s*D*.27;
+        b(X,.72,Z,5,1.48,15,white);b(X,1.9,Z,4,1.2,9,0x354858);
+        b(X,2.6,Z,4.2,.25,9.3,white);b(X,4.25,Z,.15,4,.15,iron);
+      }
+    }
   }
 
   // Каждый квартал отступает от осей обеих улиц на одну и ту же величину.
@@ -287,75 +287,92 @@ export function buildCity(scene,colliders,sun) {
   for(let i=1;i<roads.length;i++)for(let j=1;j<roads.length;j++){
     const left=roads[i-1],bottom=roads[j-1],right=roads[i],top=roads[j];
     const x=(left+right)/2,z=(bottom+top)/2,w=right-left-2*side,d=top-bottom-2*side;
-    const city=x<-250?-500:x>250?500:0, palm=city===-500;
-    const central=Math.abs(z)<180 && Math.abs(x-city)<180;
-    b(x,.032,z,w,.29,d,palm?0xcfbfa4:0xb0b2af);
-    put(ground,pavement,x,.19,z,w-1,1,d-1,palm?0xe3d0b6:0xc8c6bf,0,0,240,false);
-    for(const sx of [-1,1])for(const sz of [-1,1]){
-      const u=x+sx*(w*.5-21),v=z+sz*(d*.5-21);
-      if(Math.abs(u-city-71.4)<1 && Math.abs(v-28.6)<1) continue;
-      if(Math.abs(u-city-28.6)<1 && Math.abs(v-28.6)<1){ skyline(u+1,v+5,city);continue; }
-      if(Math.abs(u-city+28.6)<1 && Math.abs(v-28.6)<1){fuel(u,v);continue;}
-      if(Math.abs(u-city-28.6)<1 && Math.abs(v+28.6)<1){park(u,v,35,36,palm);continue;}
-      if(Math.abs(u-city+28.6)<1 && Math.abs(v+71.4)<1){garage(u,v,true);continue;}
-      if(Math.abs(u-city+71.4)<1 && Math.abs(v-71.4)<1){garage(u,v,false);continue;}
-      if(central && Math.abs(v)>60 && Math.abs(u-city)<132 && (sx===sz || Math.abs(v)>100)){
-        const villa=Math.abs(v)>120 && sx!==sz;
-        const height=villa?13.4:27;
-        placeModel(villa?'modern-house':'modern-apartment-building',height,'y',u,.19,v,sx<0?-Math.PI/2:Math.PI/2,1,240);
-        collider(u,v,villa?21:16,20);
-        put(ground,shade,u,.207,v,35,1,35,0xffffff,0,0,150,false);
-        continue;
-      }
-      if(rng()<.095 && !central) {park(u,v,32,32,palm);continue;}
-      const office=rng()<(palm?.6:.28);
-      const high=office?(central?22:14)+rng()*38:10+rng()*21;
-      const bw=21+rng()*9,bd=21+rng()*9;
-      building(u,v,bw,bd,high,office,office?pick(rng,[0xbdd3df,0xfdf7f0,0xa3c5ec]):pick(rng,colors));
-      if(central || rng()<.32)shop(u,v,bw,bd,sx,sz,Math.floor(rng()*6));
-    }
-    if(w>110 || d>110) park(x,z,w>110?85:16,d>110?85:16,palm);
-    for(const s of [-1,1]) {
-      const curbX=x+s*(w*.5-2),curbZ=z+s*(d*.5-2);
-      const main=Math.abs(curbX-city)<12 && Math.abs(z)<100;
-      for(let v=bottom+18;v<top-13;v+=16){
-        const forecourt=Math.abs(curbX-city)<12 && v>11 && v<44;
-        if(!forecourt && !(main && s>0 && v===-34) && !(central && s<0 && v===z)) {
-          tree(curbX,v,.89+rng()*.35,palm);
-          green.lawn(curbX,v,2.9,main?11.9:6.5);
+    const city=0,palm=dubai;
+    const wet=(theme.axis==='z'?bottom:left)===theme.river;
+    if(wet)waterfront(x,z,w,d);
+    else {
+      const central=Math.abs(z)<180 && Math.abs(x-city)<180;
+      b(x,.032,z,w,.29,d,palm?0xcfbfa4:0xb0b2af);
+      put(ground,pavement,x,.19,z,w-1,1,d-1,palm?0xe3d0b6:0xc8c6bf,0,0,240,false);
+      const plaza=left===0 && bottom===0, towers=grozny&&right===0&&bottom===0;
+      if(plaza || towers){
+        if(towers)sites.complex();
+        else if(dubai)sites.khalifa();
+        else if(grozny)sites.mosque();
+        else sites.kremlin();
+      }else for(const sx of [-1,1])for(const sz of [-1,1]){
+        const u=x+sx*(w*.5-21),v=z+sz*(d*.5-21);
+        if(id==='moscow'&&left===0&&bottom===200&&sz<0){
+          if(sx<0){
+            for(let k=0;k<15;k++){
+              put(cube,glassWall,u,4+k*7,v,20,7.1,17,0xbbdefc,k*.08);
+              b(u,7.4+k*7,v,20.3,.23,17.3,0xdbe3e8,k*.08);
+            }
+            collider(u,v,24,24);points.push({x:u,z:v,label:'Москва-Сити'});
+          }else building(u,v,22,22,130,true,0xe6c094);
+          continue;
         }
-      }
-      for(let u=left+20;u<right-11;u+=20){
-        tree(u,curbZ,.85+rng()*.34,palm);
-        green.lawn(u,curbZ,10,2.8);
-      }
-      if(main && s>0 && z===-50) {
-        flat(curbX,-34,3.75,14.4,0x5b6066,.214,115);
-        for(const v of [-41,-34,-27])flat(curbX,v,3.75,.12,white,.22,115);
-        for(const [name,len,v] of [['black-sedan-car',4.79,-37.4],['silver-sedan-car',4.74,-30.5]]){
-          placeModel(name,len,'z',curbX,.226,v,0,1,125);
-          put(ground,shade,curbX,.233,v,3.84,1,7.13,0xffffff,0,0,100,false);
-          collider(curbX,v,1.98,len);
+        if(Math.abs(u-city+28.6)<1 && Math.abs(v-28.6)<1){fuel(u,v);continue;}
+        if(Math.abs(u-city-28.6)<1 && Math.abs(v+28.6)<1){park(u,v,35,36,palm);continue;}
+        if(Math.abs(u-city+28.6)<1 && Math.abs(v+71.4)<1){garage(u,v,true);continue;}
+        if(Math.abs(u-city+71.4)<1 && Math.abs(v-71.4)<1){garage(u,v,false);continue;}
+        if(!dubai && central && Math.abs(v)>60 && Math.abs(u-city)<132 && (sx===sz || Math.abs(v)>100)){
+          const villa=Math.abs(v)>120 && sx!==sz;
+          const height=villa?13.4:27;
+          placeModel(villa?'modern-house':'modern-apartment-building',height,'y',u,.19,v,sx<0?-Math.PI/2:Math.PI/2,1,240);
+          collider(u,v,villa?21:16,20);
+          put(ground,shade,u,.207,v,35,1,35,0xffffff,0,0,150,false);
+          continue;
         }
+        if(rng()<.095 && !central) {park(u,v,32,32,palm);continue;}
+        const office=rng()<(palm?.84:grozny?.11:.32);
+        const high=office?(palm?32:central?22:14)+rng()*(palm?69:35):10+rng()*(grozny?9:21);
+        const bw=21+rng()*9,bd=21+rng()*9;
+        building(u,v,bw,bd,high,office,office?pick(rng,[0xbdd3df,0xfdf7f0,0xa3c5ec]):pick(rng,grozny?[0xffecd0,0xf4c794,0xe8c299,0xeed7bf]:colors));
+        if(central || rng()<.32)shop(u,v,bw,bd,sx,sz,Math.floor(rng()*6));
       }
-      for(let v=bottom+28;v<top-13;v+=32){ lamp(curbX+s*.95,main && s>0 && v===-40?-44:v,s); }
-      // Разметка вдоль бордюра и оси, с разрывами у перекрёстков.
-      mark(x+s*(w*.5+.63),z,.13,d-.8);
-      mark(x,z+s*(d*.5+.63),w-.8,.13);
+      if(w>110 || d>110) park(x,z,w>110?w-85:16,d>110?d-85:16,palm);
+      for(const s of [-1,1]) {
+        const curbX=x+s*(w*.5-2),curbZ=z+s*(d*.5-2);
+        const main=Math.abs(curbX-city)<12 && Math.abs(z)<100;
+        for(let v=bottom+18;v<top-13;v+=16){
+          const forecourt=Math.abs(curbX-city)<12 && v>11 && v<44;
+          if(!forecourt && !(main && s>0 && v===-34) && !(central && s<0 && v===z)) {
+            tree(curbX,v,.89+rng()*.35,palm);
+            green.lawn(curbX,v,2.9,main?11.9:6.5);
+          }
+        }
+        for(let u=left+20;u<right-11;u+=20){
+          tree(u,curbZ,.85+rng()*.34,palm);
+          green.lawn(u,curbZ,10,2.8);
+        }
+        if(main && s>0 && z===-50) {
+          flat(curbX,-34,3.75,14.4,0x5b6066,.214,115);
+          for(const v of [-41,-34,-27])flat(curbX,v,3.75,.12,white,.22,115);
+          for(const [name,len,v] of [['black-sedan-car',4.79,-37.4],['silver-sedan-car',4.74,-30.5]]){
+            placeModel(name,len,'z',curbX,.226,v,0,1,125);
+            put(ground,shade,curbX,.233,v,3.84,1,7.13,0xffffff,0,0,100,false);
+            collider(curbX,v,1.98,len);
+          }
+        }
+        for(let v=bottom+28;v<top-13;v+=32){ lamp(curbX+s*.95,main && s>0 && v===-40?-44:v,s); }
+        // Разметка вдоль бордюра и оси, с разрывами у перекрёстков.
+        mark(x+s*(w*.5+.63),z,.13,d-.8);
+        mark(x,z+s*(d*.5+.63),w-.8,.13);
+      }
+      if(central && !plaza && !towers){
+        const xx=left+11.4;
+        b(xx,3.05,z,2.75,.21,6.6,iron);
+        b(xx+1.23,1.55,z,.15,2.9,6.5,0x567b8b);
+        b(xx,.72,z,.78,.21,4,0x875e47);
+        for(const s of [-1,1])b(xx-1.18,1.61,z+s*3,.14,3,.14,iron);
+        collider(xx,z,2.7,6.5);
+      }
     }
     for(let v=bottom+17;v<=top-16;v+=9)mark(left,v,.20,4.6);
     for(let u=left+17;u<=right-16;u+=9)mark(u,bottom,4.6,.20);
-    if(central){
-      // Остановочный павильон.
-      const xx=left+11.4;
-      b(xx,3.05,z,2.75,.21,6.6,iron);
-      b(xx+1.23,1.55,z,.15,2.9,6.5,0x567b8b);
-      b(xx,.72,z,.78,.21,4,0x875e47);
-      for(const s of [-1,1])b(xx-1.18,1.61,z+s*3,.14,3,.14,iron);
-      collider(xx,z,2.7,6.5);
-    }
   }
-
+  points.push({x:water[Math.floor(water.length/2)].x,z:water[Math.floor(water.length/2)].z,label:theme.water});
   // Одинаковая фаза для пары противоположных направлений.
   const lensColors={red:0xff342d,amber:0xffbc21,green:0x32ff89};
   for(let p=0;p<4;p++)for(const horizontal of [false,true]){
@@ -386,7 +403,7 @@ export function buildCity(scene,colliders,sun) {
       }
     }
   }
-  for(const {x} of Object.values(districts)){
+  { const x=0;
     for(const z of [-115,-18,81,282]){
       b(x-8.3,3.94,z,.23,7.84,.23,iron);
       b(x-4.32,7.75,z,8.23,.19,.24,iron);
@@ -443,9 +460,25 @@ export function buildCity(scene,colliders,sun) {
       }
     }
   }
-  scene.add(sun.target);
+  parent.add(sun.target);
   Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:195});
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias=-.00042;sun.shadow.normalBias=.045;
-  return {lighting,update,parks,points,ready:Promise.all(ready)};
+  function dispose(){
+    parent.remove(scene);
+    const resources=new Set([scene.environment]);
+    scene.traverse(m=>{
+      if(!m.isMesh)return;
+      if(m.isInstancedMesh)resources.add(m);
+      if(!shared.has(m.geometry))resources.add(m.geometry);
+      if(!shared.has(m.material)){
+        resources.add(m.material);
+        for(const tex of Object.values(m.material))if(tex?.isTexture)resources.add(tex);
+      }
+    });
+    resources.forEach(o=>o.dispose());
+    if(parent.environment===scene.environment)parent.environment=null;
+    scene.clear();
+  }
+  return {lighting,update,parks,points,water,theme,roads,id,dispose,ready:Promise.all(ready)};
 }

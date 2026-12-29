@@ -5,8 +5,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#101820">
-  <title>Drive City Online 1.2</title>
-  <link rel="stylesheet" href="./style.css?v=1.2">
+  <title>Drive City Online 1.3</title>
+  <link rel="stylesheet" href="./style.css?v=1.3">
 </head>
 <body>
   <div id="game"></div>
@@ -18,7 +18,7 @@
     </div>
     <div class="network">
       <i id="netDot"></i>
-      <span id="netText">ДЕМО</span>
+      <span id="netText">МОСКВА</span>
       <span class="players" id="playerCount">1 PLAYER</span><button id="backBtn" type="button" title="Завершить поездку и вернуться в меню">МЕНЮ</button>
     </div>
   </div>
@@ -87,162 +87,107 @@
     <button id="walkBackBtn" aria-label="Назад">▼</button>
     <button id="walkRightBtn" aria-label="Направо">▶</button>
   </div>
-  <div class="start-screen" id="startScreen">
-    <div class="menu-shell">
-      <aside class="menu-sidebar">
-        <div class="start-logo">DRIVE<span>CITY</span></div>
-        <div class="menu-edition">OPEN WORLD • MOBILE</div>
-        <nav class="menu-nav">
-          <button class="menu-tab active" data-menu-tab="play"><span>01</span> ИГРАТЬ</button>
-          <button class="menu-tab" data-menu-tab="garage"><span>02</span> ГАРАЖ</button>
-          <button class="menu-tab" data-menu-tab="settings"><span>03</span> НАСТРОЙКИ</button>
-          <button class="menu-tab" data-menu-tab="profile"><span>04</span> ПРОФИЛЬ</button>
+  <main id="startScreen" class="shell" data-page="home">
+    <header>
+      <button id="home" aria-label="Главное меню"><svg viewBox="0 0 56 34" fill="currentColor"><path d="M12 2h7L7 32H0zm11 0h8L19 32h-8zm12 0h9q16 0 9 15t-19 15H23l3-7h9q6 0 10-8t-6-8h-7z"/></svg><strong>DRIVE <i>CITY</i></strong></button>
+      <button id="goBack" data-go="home" hidden><i data-icon="left"></i> Назад</button>
+      <div class="grow"></div>
+      <button class="user" data-go="friends"><i data-icon="user"></i><b id="nick"></b></button>
+      <span class="cash"><em>₵</em><b id="cash"></b></span>
+      <button data-go="settings" class="gearIcon" aria-label="Настройки"><i data-icon="gear"></i></button>
+    </header>
+    <section id="homePanel" data-page="home">
+      <div class="wordmark"><small><i></i> OPEN WORLD &nbsp; / &nbsp; 1.3</small>
+        <h1>DRIVE<br><span>CITY</span></h1><div>ONLINE</div>
+      </div>
+      <button class="chosen" data-go="garage"><i data-icon="car"></i><span><small>МОЙ АВТОМОБИЛЬ</small><b id="currentCar"></b></span><i data-icon="right"></i></button>
+      <footer>
+        <nav>
+          <button data-go="garage"><i data-icon="garage"></i>Гараж</button>
+          <button data-go="tune"><i data-icon="tool"></i>Тюнинг</button>
+          <button data-go="market"><i data-icon="shop"></i>Рынок</button>
+          <button data-go="friends"><i data-icon="group"></i>Друзья</button>
         </nav>
-        <div class="menu-sidebar-foot"><i></i><span>DRIVE CITY 1.2</span></div>
-      </aside>
-      <main class="menu-main">
-        <div class="menu-hero" id="menuHero">
-          <div class="hero-shade"></div>
-          <div class="hero-copy">
-            <div class="eyebrow">DRIVE CITY ONLINE / FREE ROAM</div>
-            <h1>Твой город.<br><em>Твоя дорога.</em></h1>
-            <p>Три района, перекрёстки и живой трафик.</p>
-          </div>
-          <div class="hero-counter"><b id="heroSlideNo">01</b><span>/ 03</span></div>
+        <button data-go="play" class="cta">Играть <i data-icon="next"></i></button>
+      </footer>
+    </section>
+    <section data-page="play" class="selection" hidden>
+      <div class="split"><h2>Выбор карты</h2><div class="row"><button data-mode="single" class="selected"><i data-icon="user"></i>Одиночная</button><button data-mode="online"><i data-icon="group"></i>Онлайн</button></div></div>
+      <div id="mapChoices">
+        <button data-map="moscow" class="selected"><div></div><small>01 &nbsp; / &nbsp; РОССИЯ</small><b>Москва</b><span>Кремль · Москва-Сити</span></button>
+        <button data-map="grozny"><div></div><small>02 &nbsp; / &nbsp; РОССИЯ</small><b>Грозный</b><span>Сердце Чечни · Сунжа</span></button>
+        <button data-map="dubai"><div></div><small>03 &nbsp; / &nbsp; ОАЭ</small><b>Дубай</b><span>Бурдж-Халифа · Марина</span></button>
+      </div>
+      <div class="split"><div><p id="assetStatus">Выбери город</p><small id="tripInfo">За каждые 250 м пути ты получишь 500 ₵</small></div>
+      <button class="cta" id="playBtn" disabled>Старт <i data-icon="next"></i></button></div>
+    </section>
+    <section class="workshop" data-page="studio" hidden>
+      <div class="workTop">
+        <div class="workName"><small id="series"></small><h2 id="modelName"></h2></div>
+        <div class="row"><button data-go="garage">Гараж</button><button data-go="tune">Тюнинг</button><button data-go="market">Рынок</button></div>
+      </div>
+      <div class="workspace">
+        <div class="display">
+          <div class="statistics" id="stats"></div>
+          <div id="turntable" aria-label="Проведи по машине, чтобы повернуть"></div>
+          <div class="orbit"><button id="turnLeft" aria-label="Повернуть влево"><i data-icon="left"></i></button>360°<button id="turnRight" aria-label="Повернуть вправо"><i data-icon="right"></i></button></div>
         </div>
-
-        <section class="menu-content active" data-menu-panel="play">
-          <div class="section-heading"><div><div class="menu-title">НАЧНИ СВОЮ ИСТОРИЮ</div><h2>Выбери режим</h2></div><div class="live-pill"><i></i> SINGLE PLAYER</div></div>
-          <div class="mode-grid">
-            <button class="mode-choice selected" data-mode="single"><b>ОДИНОЧНАЯ ИГРА</b><small>Свободное вождение по городу</small></button>
-            <button class="mode-choice" data-mode="tuning"><b>ТЮНИНГ</b><small>Настрой внешний вид машины</small></button>
-            <button class="mode-choice" data-mode="shop"><b>АВТОСАЛОН</b><small>Выбор бесплатного автомобиля</small></button>
-            <button class="mode-choice" data-mode="online"><b>ОНЛАЙН</b><small>Сервер ещё не опубликован</small></button>
-          </div>
-          <div class="menu-section">
-            <div class="section-heading"><div><div class="menu-title">ЛОКАЦИИ</div><h2>Выбери город</h2></div></div>
-            <div class="choice-grid" id="mapChoices">
-              <button class="choice selected" data-map="moscow"><span class="choice-icon">🏙️</span><b>МОСКВА</b><small>СИТИ</small></button>
-              <button class="choice" data-map="grozny"><span class="choice-icon">🌆</span><b>ГРОЗНЫЙ</b><small>ПЛОЩАДЬ</small></button>
-              <button class="choice" data-map="dubai"><span class="choice-icon">🌇</span><b>ДУБАЙ</b><small>МАРИНА</small></button>
-            </div>
-          </div>
-          <div class="asset-status" id="assetStatus">Загружаем город и машины…</div>
-          <button class="primary-btn" id="playBtn" disabled>ЗАГРУЗКА ГОРОДА…</button>
-        </section>
-
-        <section class="menu-content" data-menu-panel="garage">
-          <div class="section-heading"><div><div class="menu-title">ТВОЯ КОЛЛЕКЦИЯ</div><h2>Гараж и автосалон</h2></div></div>
-          <div class="menu-section"><div class="menu-title">АВТОМОБИЛИ</div>
-            <div class="choice-grid" id="carChoices">
-              <button class="choice selected" data-car="priora"><span class="choice-icon" aria-hidden="true"></span><b>LADA PRIORA</b><small>БЕСПЛАТНО</small></button>
-              <button class="choice" data-car="niva"><span class="choice-icon" aria-hidden="true"></span><b>4×4 • SUV</b><small>БЕСПЛАТНО</small></button>
-              <button class="choice" data-car="granta"><span class="choice-icon" aria-hidden="true"></span><b>CITY SEDAN</b><small>БЕСПЛАТНО</small></button>
-              <button class="choice" data-car="camry80"><span class="choice-icon" aria-hidden="true"></span><b>CLASSIC 80</b><small>БЕСПЛАТНО</small></button>
-              <button class="choice" data-car="blackSedan"><span class="choice-icon" aria-hidden="true"></span><b>BLACK SEDAN</b><small>БЕСПЛАТНО</small></button>
-              <button class="choice" data-car="silverSedan"><span class="choice-icon" aria-hidden="true"></span><b>SILVER SEDAN</b><small>БЕСПЛАТНО</small></button>
-              <button class="choice" data-car="familySedan"><span class="choice-icon" aria-hidden="true"></span><b>90s FAMILY SEDAN</b><small>БЕСПЛАТНО</small></button>
-              <button class="choice" data-car="sport"><span class="choice-icon" aria-hidden="true"></span><b>SPORT GT</b><small>БЕСПЛАТНО</small></button>
-              <button class="choice" data-car="taxi"><span class="choice-icon" aria-hidden="true"></span><b>CITY TAXI</b><small>БЕСПЛАТНО</small></button>
-            </div>
-          </div>
-          <div class="paint-panel" id="paintPanel">
-            <div class="menu-title">ЦВЕТ КУЗОВА</div>
-            <div class="paint-row"><button data-paint="0x111315">ЧЁРНЫЙ</button><button data-paint="0xe7e7e2">БЕЛЫЙ</button><button data-paint="0x9d1820">КРАСНЫЙ</button><button data-paint="0x263e70">СИНИЙ</button><button data-paint="0x52615b">ГРАФИТ</button><button data-paint="0x6d8d9d">СЕРЕБРО</button></div>
-            <div class="tuning-grid">
-              <button data-tune="spoiler" data-value="on">СПОЙЛЕР: ВКЛ</button>
-              <button data-tune="spoiler" data-value="off">СПОЙЛЕР: ВЫКЛ</button>
-              <button data-tune="rims" data-value="sport">СПОРТ-ДИСКИ</button>
-              <button data-tune="rims" data-value="dark">ЧЁРНЫЕ ДИСКИ</button>
-              <button data-tune="ride" data-value="low">НИЖЕ ПОДВЕСКА</button>
-              <button data-tune="ride" data-value="stock">ЗАВОДСКАЯ ВЫСОТА</button>
-              <button data-tune="glass" data-value="dark">ТОНИРОВКА</button>
-              <button data-tune="glass" data-value="clear">СВЕТЛЫЕ СТЁКЛА</button>
-            </div>
-            <p class="menu-note" id="tuningStatus">Настройки внешнего вида сохраняются на этом устройстве.</p>
-          </div>
-          <p class="menu-note">Все девять машин открыты. Выбери автомобиль и перейди во вкладку «Играть».</p>
-        </section>
-
-        <section class="menu-content" data-menu-panel="settings">
-          <div class="section-heading"><div><div class="menu-title">ВИЗУАЛ И ЗВУК</div><h2>Настройки игры</h2></div></div>
-          <div class="settings-card">
-            <div class="menu-title">ВРЕМЯ СУТОК</div>
-            <div class="setting-row"><button class="setting-choice selected" data-time="day">ДЕНЬ</button><button class="setting-choice" data-time="night">НОЧЬ</button></div>
-            <div class="menu-title">КАЧЕСТВО ГРАФИКИ</div>
-            <div class="setting-row"><button class="setting-choice" data-quality="low">НИЗКОЕ</button><button class="setting-choice" data-quality="medium">СРЕДНЕЕ</button><button class="setting-choice selected" data-quality="high">ВЫСОКОЕ</button></div>
-            <div class="menu-title">ПЛОТНОСТЬ ТРАФИКА</div>
-            <div class="setting-row"><button class="setting-choice" data-density="0">БЕЗ МАШИН</button><button class="setting-choice" data-density="22">НИЗКАЯ</button><button class="setting-choice selected" data-density="44">ОБЫЧНАЯ</button><button class="setting-choice" data-density="66">ВЫСОКАЯ</button></div>
-            <button class="setting-choice sound-toggle" id="soundToggle">ЗВУК: ВКЛ</button>
-          </div>
-          <div class="settings-card"><div class="menu-title">УПРАВЛЕНИЕ</div><p class="menu-note">На телефоне потяни руль в сторону и нажми педаль. На клавиатуре используй WASD или стрелки. C меняет камеру, M открывает карту.</p></div>
-        </section>
-
-        <section class="menu-content" data-menu-panel="profile">
-          <div class="section-heading"><div><div class="menu-title">ВОДИТЕЛЬ</div><h2>Твой профиль</h2></div></div>
-          <label class="name-label" for="playerName">ИМЯ ВОДИТЕЛЯ</label>
-          <input id="playerName" maxlength="18" value="Driver">
-          <div class="profile-stat"><span>СОХРАНЕНИЕ</span><b>НА ЭТОМ УСТРОЙСТВЕ</b></div>
-        </section>
-        <footer class="menu-footer"><span>DRIVE CITY ONLINE</span><span>BUILD 1.2 • CITY</span></footer>
-      </main>
-    </div>
+        <aside id="custom" hidden><div id="categories" class="row"></div><div id="parts"></div></aside>
+      </div>
+      <div id="showcase">
+        <div id="shelf"></div>
+        <div class="split"><span id="deal"></span><button class="cta" id="choose"></button></div>
+      </div>
+    </section>
+    <section class="sheet" data-page="settings" hidden>
+      <h2>Настройки</h2>
+      <h3>Время суток</h3><div class="row"><button class="selected" data-time="day">День</button><button data-time="night">Ночь</button></div>
+      <h3>Графика</h3><div class="row"><button data-quality="low">Низкая</button><button data-quality="medium">Средняя</button><button class="selected" data-quality="high">Высокая</button></div>
+      <h3>Машины на дороге</h3><div class="row"><button data-density="0">Нет</button><button data-density="22">Мало</button><button class="selected" data-density="44">Обычно</button><button data-density="66">Много</button></div>
+      <h3>Звук двигателя</h3><button id="soundToggle">ЗВУК ВКЛ</button>
+      <p>На телефоне потяни руль и нажми педаль. На клавиатуре используй WASD или стрелки. C меняет камеру, M открывает карту.</p>
+    </section>
+    <section class="sheet" data-page="friends" hidden>
+      <h2>Водитель и друзья</h2>
+      <h3>Имя в игре</h3><div class="row"><input id="playerName" maxlength="18" value="Driver" aria-label="Имя водителя"><button id="copyId"></button></div>
+      <p id="odo"></p><h3>Добавить друга по ID</h3>
+      <form class="row" id="friendForm"><input maxlength="8" placeholder="ID друга" id="friendId" required><input maxlength="18" placeholder="Имя" id="alias"><button>Добавить</button></form>
+      <p>Список хранится на этом устройстве. Для совместной поездки выбери друга и отправь ему приглашение.</p>
+      <div id="friends"></div><button data-go="online" class="cta">Играть вместе</button>
+    </section>
+    <section class="sheet" data-page="network" hidden>
+      <h2>Онлайн</h2><p id="netMap"></p>
+      <div class="row"><button id="peerTab">С другом</button><button id="serverTab">Сервер</button></div>
+      <div id="peerBox">
+        <p>Для двоих без игрового сервера. Выберите одну карту. Хозяин отправляет приглашение, гость вставляет его сюда и присылает ответ. Хозяин вставляет ответ сюда же.</p>
+        <p>Для связи используется Google STUN. Коды содержат сетевые адреса. Передавай их только другу.</p>
+        <button id="offer">Создать приглашение</button>
+        <div id="outgoing" hidden><h3 id="signalTitle"></h3><div class="row"><input id="outCode" readonly aria-label="Исходящий код"><button id="copyCode">Скопировать</button></div></div>
+        <h3>Код от друга</h3><div class="row"><input id="inCode" placeholder="Вставь код" maxlength="20000"><button id="accept">Принять</button></div>
+      </div>
+      <div id="serverBox" hidden>
+        <h3>Адрес игрового сервера</h3><input id="endpoint" placeholder="wss://server.example/ws" type="url">
+        <h3>Название комнаты</h3><input id="room" value="public" maxlength="20"><p>Участники должны выбрать один город и комнату. На своём сервере Drive City оставь адрес пустым.</p>
+      </div>
+      <p id="linkStatus" role="status"></p><button id="join" class="cta">В поездку</button>
+    </section>
+  </main>
+  <div id="loading">
+    <div id="loadArt"></div>
+    <div><small>DRIVE CITY &nbsp; / &nbsp; ONLINE</small><h2 id="loadTitle">Готовим гараж</h2><div id="rail"><i></i></div><div class="split"><span id="phase">Запуск игры</span><b id="pct">8%</b></div></div>
   </div>
-
-  <div class="boot-loader" id="bootLoader">
-    <div class="boot-background" id="bootBackground"></div><div class="boot-overlay"></div>
-    <div class="boot-top"><b>DRIVE CITY <em>ONLINE</em></b><span>OPEN WORLD SIMULATOR</span></div>
-    <div class="boot-bottom"><div class="boot-kicker">ЗАГРУЗКА ГОРОДА</div><h2 id="bootTitle">ГОТОВЬСЯ К ПОЕЗДКЕ</h2><div class="boot-progress"><i id="bootProgress"></i></div><div class="boot-progress-row"><span id="bootStatus">ПОДГОТОВКА МИРА…</span><b id="bootPercent">0%</b></div><div class="boot-dots"><i></i><i></i><i></i></div></div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
+  <div id="tripCash"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <dialog id="confirmTrade"><h2 id="dealName"></h2><p id="dealText"></p><form method="dialog" class="row"><button value="cancel">Отмена</button><button value="yes" class="cta">Подтвердить</button></form></dialog>
   <script>
-    // Fallback: the menu button remains responsive even if the 3D module fails.
-    window.addEventListener("error", function (event) {
-      var toast = document.getElementById("toast");
-      if (toast && !window.noWebGL) {
-        toast.textContent = "ОШИБКА ЗАПУСКА: " + (event.message || "проверьте интернет");
-        toast.style.display = "block";
-        toast.style.opacity = "1";
-      }
-    });
-    window.addEventListener("unhandledrejection", function (event) {
-      var toast = document.getElementById("toast");
-      if (toast && !window.noWebGL) {
-        toast.textContent = "ОШИБКА ЗАГРУЗКИ 3D: " + String(event.reason || "");
-        toast.style.display = "block";
-        toast.style.opacity = "1";
-      }
-    });
-
+    function fault(message){
+      document.getElementById('loading').hidden=true;
+      const toast=document.getElementById('toast');
+      toast.textContent=message;
+      toast.style.display='block';
+    }
+    addEventListener('error',e=>fault(window.noWebGL?'Нужен WebGL 2. Открой игру в Safari или Chrome.':e.message||'Не удалось запустить 3D'));
+    addEventListener('unhandledrejection',e=>fault('Ошибка загрузки. '+String(e.reason||'')));
   </script>
-  <script>
-    (function(){
-      var slides=[
-        {image:"./city/avenue.webp",title:"ГОРОД ПРОСЫПАЕТСЯ",status:"ЗАГРУЗКА ГОРОДСКИХ УЛИЦ"},
-        {image:"./city/marina.webp",title:"НОЧЬ ПРИШЛА В ГОРОД",status:"ПОДГОТОВКА ОСВЕЩЕНИЯ"},
-        {image:"./city/grozny.webp",title:"ВРЕМЯ ВЫБРАТЬ МАШИНУ",status:"ЗАГРУЗКА ГАРАЖА"}
-      ];
-      var boot=document.getElementById("bootLoader"),bg=document.getElementById("bootBackground"),title=document.getElementById("bootTitle"),status=document.getElementById("bootStatus"),bar=document.getElementById("bootProgress"),pct=document.getElementById("bootPercent"),slideNo=document.getElementById("heroSlideNo");
-      var current=0,progress=0;
-      function showSlide(n){
-        current=n%slides.length;
-        if(bg){bg.style.backgroundImage="url('"+slides[current].image+"')";}
-        var hero=document.getElementById("menuHero");
-        if(hero){hero.style.backgroundImage="linear-gradient(90deg,#071018e8,#07101855 65%,#07101830),url('"+slides[current].image+"')";}
-        if(title)title.textContent=slides[current].title;
-        if(status)status.textContent=slides[current].status;
-        if(slideNo)slideNo.textContent="0"+(current+1);
-      }
-      showSlide(0);
-      document.querySelectorAll("[data-map]").forEach(function(b){
-        b.addEventListener("click",function(){showSlide({moscow:0,dubai:1,grozny:2}[b.dataset.map])});
-      });
-      var tick=setInterval(function(){progress=Math.min(100,progress+8);if(bar)bar.style.width=progress+"%";if(pct)pct.textContent=progress+"%";if(progress>=100){clearInterval(tick);setTimeout(function(){if(boot){boot.classList.add("boot-done");setTimeout(function(){boot.remove()},650)}},250)}},85);
-      document.querySelectorAll("[data-menu-tab]").forEach(function(btn){btn.addEventListener("click",function(){var name=btn.dataset.menuTab;document.querySelector(".menu-main").scrollTop=0;document.getElementById("startScreen").scrollTop=0;document.querySelectorAll("[data-menu-tab]").forEach(function(b){b.classList.toggle("active",b===btn)});document.querySelectorAll("[data-menu-panel]").forEach(function(p){p.classList.toggle("active",p.dataset.menuPanel===name)});});});
-    })();
-  </script>
-  <script type="module" src="./game.js?v=1.2"></script>
-</body>
-</html>
+  <script type="module" src="./game.js?v=1.3" onerror="fault('Не удалось загрузить игру. Обнови страницу.')"></script>
+</body></html>

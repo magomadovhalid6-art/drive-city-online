@@ -15,7 +15,7 @@ test("Фазы противоположных потоков и время на 
 });
 
 for(const district of Object.values(districts)) test(district.label+" — 3 минуты городского движения",()=>{
-  const sim=createTraffic(44,district.x);
+  const sim=createTraffic(44,district.x,281,district.grid);
   assert.equal(sim.cars.length,44);
   const driver={x:district.x-3.6,z:-48};
   let turns=0,stops=0,moved=0;
@@ -31,7 +31,7 @@ for(const district of Object.values(districts)) test(district.label+" — 3 ми
       if(s<= -4.3 && c.s> -4.3 && Math.hypot(x-c.x,z-c.z)<2)
         assert.notEqual(signal(sim.time,p,d%2!==0),"red");
       assert.ok(Number.isFinite(c.x) && Number.isFinite(c.z));
-      assert.ok(roads.some(a=>Math.abs(a-c.x)<7.6 || Math.abs(a-c.z)<7.6));
+      assert.ok(district.grid.some(a=>Math.abs(a-c.x)<7.6 || Math.abs(a-c.z)<7.6));
       assert.ok(Math.hypot(c.x-driver.x,c.z-driver.z)>3.1);
       if(frame%10===0)for(let k=0;k<n;k++) {
         const other=sim.cars[k];

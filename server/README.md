@@ -1,16 +1,20 @@
-# DRIVE CITY ONLINE — multiplayer server
+# Сервер Drive City Online 1.3
 
-This repository contains the WebSocket room server for the browser game.
+Игра поддерживает комнаты для 12 водителей. Комнаты с одним названием в разных городах независимы. В режиме «С другом» два игрока могут связаться напрямую через WebRTC.
 
-## Deploy once using a Cloudflare account
+## Локальная сеть
 
-1. Create a Cloudflare account and open Workers & Pages.
-2. Install Wrangler on a computer or use the Cloudflare dashboard editor.
-3. Deploy `server/worker.js` with `server/wrangler.toml`.
-4. The Worker requires the Durable Object binding `CITY_ROOMS` and the SQLite migration declared in wrangler.toml.
-5. Check `https://YOUR-WORKER.workers.dev/health`. It must return JSON with status `ok`.
-6. The game client must then be configured with `wss://YOUR-WORKER.workers.dev/ws?room=public`.
+1. В корне проекта установи зависимости командой `npm ci`, затем запусти `npm start`.
+2. Открой [игру на компьютере](http://localhost:3000). На других устройствах в той же сети открой адрес компьютера с портом 3000.
+3. В игре зайди в «Играть» → «Онлайн», выбери город, нажми «Старт» → «Сервер». При запуске с этого же сервера поле адреса оставь пустым.
+4. Введи название комнаты длиной до 20 символов. Подойдут латинские буквы, цифры, дефис и подчёркивание. Нажми «В поездку». Остальные участники должны выбрать тот же город и название.
 
-## Important
+Сервер слушает все сетевые интерфейсы. Порт задаёт переменная окружения `PORT`. Для доступа через интернет используй HTTPS и WSS. Для игры на GitHub Pages в поле адреса укажи URL вида `wss://example.org/ws`. Клиент сам подставляет параметры `map` и `room`. Статический сайт на GitHub Pages не запускает сервер.
 
-GitHub Pages only hosts static files. It cannot run this Worker or host authoritative multiplayer sessions. The Worker code is prepared here, but it is NOT live until deployed to a Cloudflare account. A Cloudflare account owner must authorize deployment; this repository cannot create an account or accept service terms on their behalf.
+## Вариант для Cloudflare
+
+В папке `server` есть Worker с Durable Object. В своей учётной записи Cloudflare выполни из корня проекта `npx wrangler deploy --config server/wrangler.toml`. Сохрани привязку `CITY_ROOMS` и миграцию SQLite из конфигурации. Проверь путь `/health` и введи в игре адрес опубликованного Worker с протоколом `wss` и путём `/ws`.
+
+## Возможности комнаты
+
+Сервер назначает место на старте и передаёт участникам имя, игровой ID, модель машины, цвет, винил и положение машины. Часть автомобилей у других игроков отображается в упрощённом виде. Синхронизации пешеходов и столкновений между игроками нет. Имена и ID задаёт клиент. Название комнаты не защищено паролем. Баланс и сделки остаются в браузере. Для тестов используй доверенную сеть.

@@ -1,4 +1,4 @@
-import {roads,districts} from './traffic.js';
+
 export function drawMap(canvas,world,position,yaw,cars,onFoot,vehicle) {
   const ctx=canvas.getContext('2d'),size=canvas.width;
   const full=canvas.id==='worldMapCanvas';
@@ -11,26 +11,38 @@ export function drawMap(canvas,world,position,yaw,cars,onFoot,vehicle) {
   };
   ctx.fillStyle='#1a2b35';ctx.fillRect(0,0,size,size);
   for(const p of world.parks)rect(p.x,p.z,p.w,p.d,'#285449');
-  for(const a of roads){
+  for(const p of world.water)rect(p.x,p.z,p.w,p.d,"#216988");
+  for(const a of world.roads){
     rect(a,0,14.8,2216,'#58707c');rect(0,a,2216,14.8,'#58707c');
   }
-  for(const c of Object.values(districts))rect(c.x,0,4,2200,'#aabec7');
+  rect(0,0,4,2200,'#aabec7');
   function dot(x,z,r,c) {
     ctx.fillStyle=c;ctx.beginPath();ctx.arc(X(x),Y(z),r,0,Math.PI*2);ctx.fill();
   }
   for(const c of cars)dot(c.x,c.z,full?3.4:3.1,'#ffbd6b');
+  for(const p of world.players||[])dot(p.x,p.z,5,'#ff61b8');
   if(onFoot)dot(vehicle.x,vehicle.z,full?6:5,'#76dfff');
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.lineJoin='round';
+  const used=[];
   function label(txt,x,y,color,font) {
     ctx.font='800 '+font+'px Manrope, sans-serif';ctx.fillStyle=color;
-    ctx.strokeStyle='#14252ee6';ctx.lineWidth=4;ctx.strokeText(txt,x,y);ctx.fillText(txt,x,y);
+    const half=ctx.measureText(txt).width/2+5;
+    x=Math.max(half,Math.min(size-half,x));
+    ctx.strokeStyle='#14252ee6';ctx.lineWidth=4;
+    for(const dy of [0,font+6,-font-6]){
+      if(used.some(r=>Math.abs(x-r.x)<half+r.half&&Math.abs(y+dy-r.y)<font+4))continue;
+      if(y+dy<font*.6||y+dy>size-font*.6)continue;
+      if(Math.abs(x-X(position.x))<half+8&&Math.abs(y+dy-Y(position.z))<18)continue;
+      used.push({x,y:y+dy,half});
+      ctx.strokeText(txt,x,y+dy);ctx.fillText(txt,x,y+dy);return;
+    }
   }
   if(full){
-    for(const c of Object.values(districts)) label(c.label.toUpperCase(),X(c.x),Y(225),'white',22);
+    label(world.theme.label.toUpperCase(),X(0),Y(970),'white',30);
     for(const p of world.points) {
       dot(p.x,p.z,5,'#9fcdff');
-      if(p.label==='АЗС')label('АЗС',X(p.x)+13,Y(p.z)+15,'#b1e1ff',15);
+      if(!['Автосалон','Паркинг','АЗС'].includes(p.label))label(p.label,X(p.x)+(p.x<0?-50:50),Y(p.z)-16,'#b1e1ff',15);
     }
   }else{
     for(const p of world.points) {

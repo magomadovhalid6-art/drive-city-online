@@ -1,13 +1,18 @@
+import {studio} from "./city/studio.js";
+import {catalog as vehicleCatalog, readProfile, earn, performanceFor} from "./city/profile.js";
+import {online} from "./city/network.js";
+import {saloon,vinyl,releaseObject} from "./city/saloons.js";
+import {createMenu,$,fmt} from "./city/menu.js";
 
 import * as THREE from "./vendor/three.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { DRACOLoader } from "./vendor/loaders/DRACOLoader.js";
-import { buildCity } from "./city/world.js";
-import { createTraffic, districts, lane } from "./city/traffic.js";
+import { buildCity } from "./city/world.js?v=1.3";
+import { createTraffic, districts, lane } from "./city/traffic.js?v=1.3";
 import { model as cityModel } from "./city/assets.js";
 import { halo } from "./city/materials.js";
 import { vehicleFactory,carTypes } from "./city/vehicles.js";
-import { drawMap } from "./city/navigation.js";
+import { drawMap } from "./city/navigation.js?v=1.3";
 // DRIVE CITY ONLINE
 const mount = document.getElementById("game");
 if (!mount) throw new Error("Не найден элемент #game");
@@ -122,12 +127,10 @@ const clock = new THREE.Clock();
 const colliders = [];
 let trafficSim;
 let traffic = [];
-const world=buildCity(scene,colliders,sun);
+let world;
 const fleet=vehicleFactory(scene);
-const readyForStreet=Promise.all([world.ready,fleet.loaded]).catch(err=>{
-  console.warn("Часть моделей недоступна",err);
-  return [[],0];
-});
+const readyForStreet=fleet.loaded.catch(()=>0);
+
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath("./vendor/draco/");
 const loader = new GLTFLoader();
@@ -221,7 +224,7 @@ async function prioraSource(){
   }
 }
 let prioraCache;
-function createPriora(source){
+function createPriora(source,finish,lamps){
   const pivot=new THREE.Group();
   pivot.rotation.y=.464+Math.PI;
   pivot.add(source);
@@ -232,22 +235,25 @@ function createPriora(source){
   pivot.position.copy(bounds.getCenter(new THREE.Vector3())).multiplyScalar(-scale);
   pivot.position.y=-bounds.min.y*scale+.016;
   const root=new THREE.Group();
-  root.add(pivot);
+  root.add(pivot);root.updateMatrixWorld(true);
   root.traverse(child=>{
     if(!child.isMesh)return;
     child.castShadow=child.receiveShadow=true;
     const m=child.material;
     if(m.name==="Car windshield glass"){
-      m.color.setHex(tuningState.glass==="dark"?0x0a151d:0x192b38);
+      m.color.setHex(finish.glass==="dark"?0x0a151d:0x192b38);
       m.metalness=.34; m.roughness=.21;
     }
     if(m.name==="Car Paint"){
-      m.color.setHex(selectedPaint??0x242831);
+      m.color.setHex(finish.paint??0x242831);
       m.metalness=.58;m.roughness=.24;
+      m.onBeforeCompile=THREE.Material.prototype.onBeforeCompile;
+      m.customProgramCacheKey=THREE.Material.prototype.customProgramCacheKey;
+      vinyl(m,finish,child.matrixWorld.clone());m.needsUpdate=true;
     }
-    if(m.name.startsWith("Bling_Bling_chrom"))m.color.setHex(tuningState.rims==="dark"?0x1b1b20:0xbbc6d2);
+    if(m.name.startsWith("Bling_Bling_chrom"))m.color.setHex(finish.rims==="dark"?0x1b1b20:0xbbc6d2);
     if(m.name==="priora_optik_rear"){
-      m.emissiveMap=null; m.emissive.setHex(0xb40205);rearLamps.add(m);
+      m.emissiveMap=null; m.emissive.setHex(0xb40205);lamps.add(m);
     }
   });
   console.info("3D Priora загружена");
@@ -377,37 +383,14 @@ function blocked(x, z) {
   return false;
 }
 
-// ДЕНЬГИ И ГАРАЖ — ВСЕ ДОСТУПНЫЕ МАШИНЫ БЕСПЛАТНЫ
-let money = Number(storage.getItem("dco_money")) || 10000;
-let distance = 0;
-let selectedCar = storage.getItem("dco_selected_car") || "priora";
-let started = false;
-
-const vehicleCatalog = {
-  priora: { name:"LADA PRIORA" },
-  niva: { name:"4×4 · SUV",type:2 },
-  granta: { name:"CITY SEDAN",type:1 },
-  camry80: { name:"CLASSIC 80",type:6 },
-  blackSedan: { name:"BLACK SEDAN",type:5 },
-  silverSedan: { name:"SILVER SEDAN",type:4 },
-  familySedan: { name:"90s FAMILY SEDAN",type:7 },
-  sport: { name:"SPORT GT",type:0 },
-  taxi: { name:"CITY TAXI",type:3 }
-};
-if (!vehicleCatalog[selectedCar]) selectedCar = "priora";
-const prices = Object.fromEntries(Object.keys(vehicleCatalog).map((id) => [id, 0]));
-let owned = Object.keys(vehicleCatalog);
-let vehicleLoadToken = 0;
-
-let currentPlayerModel = null;
+const p=readProfile(storage);
+let started=false,tuningState=p.tunes[p.selected];
+let vehicleLoadToken=0,currentPlayerModel=null,toastTimer,driveStats,ui;
 const rearLamps=new Set();
-let toastTimer;
-
-function saveProgress() {
-  storage.setItem("dco_money", String(money));
-  storage.setItem("dco_owned", JSON.stringify(owned));
-  storage.setItem("dco_selected_car", selectedCar);
-}
+function saveProgress(){storage.setItem("drive13",JSON.stringify(p))}
+saveProgress();
+window.addEventListener("pagehide",saveProgress);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProgress()});
 
 function showToast(message) {
   const toast = document.getElementById("toast");
@@ -420,11 +403,11 @@ function showToast(message) {
 
 // У дополнительных машин стекло и кузов используют общую текстуру.
 // Тонируем тёмные участки на высоте окон без внешних накладок.
-function customizeFinish(material,height) {
-  const paint=selectedPaint===null ? null : new THREE.Color(selectedPaint);
-  const tint=tuningState.glass==="dark";
-  const darkRims=tuningState.rims==="dark";
-  if(!paint && !tint && !darkRims)return;
+function customizeFinish(material,height,finish) {
+  const paint=finish.paint===null ? null : new THREE.Color(finish.paint);
+  const tint=finish.glass==="dark";
+  const darkRims=finish.rims==="dark";
+  if(!paint && !tint && !darkRims && !finish.vinyl)return;
   material.onBeforeCompile=shader=>{
     shader.uniforms.bodyFinish={value:paint||new THREE.Color(1,1,1)};
     shader.uniforms.finishMask={value:new THREE.Vector3(Number(!!paint),Number(tint),Number(darkRims))};
@@ -449,8 +432,19 @@ function customizeFinish(material,height) {
     `);
   };
 }
-async function loadSelectedVehicle(){
-  const id=selectedCar;
+// Копии используют общую геометрию, у каждого водителя свои материалы.
+async function remotePriora(finish){
+  prioraCache??=prioraSource();
+  const source=(await prioraCache).clone(true);
+  source.traverse(mesh=>{if(mesh.isMesh)mesh.material=mesh.material.clone()});
+  return createPriora(source,finish,new Set());
+}
+function dressVehicle(mesh,height,finish){
+  customizeFinish(mesh.material,height,finish);
+  vinyl(mesh.material,finish,new THREE.Matrix4(),true);
+}
+async function loadSelectedVehicle(id){
+  tuningState=p.tunes[id];
   const token=++vehicleLoadToken;
   const entry=vehicleCatalog[id];
   const type=carTypes[entry.type];
@@ -458,26 +452,30 @@ async function loadSelectedVehicle(){
   if(currentPlayerModel){
     activeCar.remove(currentPlayerModel);
     if(currentPlayerModel.isMesh)currentPlayerModel.material.dispose();
+    if(currentPlayerModel.userData.wheels)releaseObject(currentPlayerModel);
     currentPlayerModel=null;
   }
   try{
-    if(id==="priora"){
+    if(id==="bmw"||id==="benz"){
+      currentPlayerModel=saloon(id,tuningState,rearLamps);
+    }else if(id==="priora"){
       prioraCache??=prioraSource();
       const source=await prioraCache;
       if(token!==vehicleLoadToken)return false;
-      currentPlayerModel=createPriora(source);
+      currentPlayerModel=createPriora(source,tuningState,rearLamps);
     }else{
       const data=await cityModel(type.name,type.length);
       if(token!==vehicleLoadToken)return false;
       currentPlayerModel=new THREE.Mesh(data.Near,data.mat.clone());
       currentPlayerModel.castShadow=currentPlayerModel.receiveShadow=true;
-      customizeFinish(currentPlayerModel.material,data.size.y);
+      dressVehicle(currentPlayerModel,data.size.y,tuningState);
     }
     activeCar.add(currentPlayerModel);
-    const [width,y,z]=id==="priora"?[.69,.78,2.21]:carTypes[entry.type].tail;
+    const [width,y,z]=id==="priora"?[.69,.78,2.21]:type?.tail||[.68,.88,2.50];
     for(const s of tailSprites)s.position.set(Math.sign(s.position.x)*width,y,-z);
-    showCockpit();
-    updateLighting();
+    showCockpit();rebuildTuning();
+    if(!started){tailPool.visible=false;for(const sprite of tailSprites)sprite.visible=false}
+    garage.draw();
     return true;
   }catch(error){
     if(token!==vehicleLoadToken)return false;
@@ -488,43 +486,6 @@ async function loadSelectedVehicle(){
   }
 }
 
-// ГАРАЖ: выбор без оплаты и без блокировок
-const carChoices = document.getElementById("carChoices");
-function updateGarageUI() {
-  if (!carChoices) return;
-  const currentConfig = vehicleCatalog[selectedCar] || vehicleCatalog.priora;
-  const carDisplay = document.getElementById("carDisplay");
-  if (carDisplay) carDisplay.textContent = currentConfig.name;
-  const carSub = document.getElementById("carSub");
-  if (carSub) carSub.textContent = "URBAN SERIES";
-  carChoices.querySelectorAll("[data-car]").forEach((button) => {
-    const model = button.dataset.car;
-    const config = vehicleCatalog[model];
-    const isSelected = selectedCar === model;
-    const title = config?.name || model.toUpperCase();
-    const small = button.querySelector("small");
-    if (small) small.textContent = isSelected ? "ВЫБРАНА" : "БЕСПЛАТНО";
-    button.classList.toggle("selected", isSelected);
-    button.classList.remove("locked");
-    button.setAttribute("aria-label", title + (isSelected ? ", выбрана" : ", бесплатно"));
-  });
-}
-if (carChoices) {
-  carChoices.querySelectorAll("[data-car]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const model = button.dataset.car;
-      if (!vehicleCatalog[model]) return;
-      if(selectedCar!==model)selectedPaint=null;
-      selectedCar = model;
-      saveProgress();
-      updateGarageUI();
-      updateHUD();
-      if (started) loadSelectedVehicle();
-      else showToast(vehicleCatalog[model].name + " ВЫБРАНА • БЕСПЛАТНО");
-    });
-  });
-}
-updateGarageUI();
 
 // УПРАВЛЕНИЕ: РУЛЬ, ПЕДАЛИ И МЕХАНИЧЕСКИЙ СЕЛЕКТОР D/R/N
 const keys = { gas: false, brake: false, handbrake: false, left: false, right: false };
@@ -640,37 +601,13 @@ if(exitCarBtn)exitCarBtn.addEventListener("click",()=>{
  }
  showCockpit();
 });
-// РЕЖИМЫ ГЛАВНОГО МЕНЮ И БАЗОВЫЙ ВЫБОР ЦВЕТА КУЗОВА.
-let selectedMode = "single";
-const modeButtons = document.querySelectorAll("[data-mode]");
-modeButtons.forEach((button) => button.addEventListener("click", () => {
-  selectedMode = button.dataset.mode;
-  modeButtons.forEach((item) => item.classList.toggle("selected", item === button));
-  const paintPanel = document.getElementById("paintPanel");
-  if (paintPanel) paintPanel.hidden = false;
-  if (selectedMode === "tuning" || selectedMode === "shop") {
-    document.querySelector('[data-menu-tab="garage"]').click();
-    document.getElementById(selectedMode==="tuning"?"paintPanel":"carChoices").scrollIntoView({block:"center"});
-    selectedMode="single";
-    modeButtons.forEach(item=>item.classList.toggle("selected",item.dataset.mode==="single"));
-    return;
-  }
-  if (selectedMode === "online") showToast("ОНЛАЙН: НУЖЕН СЕТЕВОЙ СЕРВЕР — РЕЖИМ ПОКА НЕ АКТИВЕН");
-  
-}));
-let selectedPaint = null;
-function applyBodyPaint(hex) {
-  selectedPaint=hex;
-  if(currentPlayerModel)currentPlayerModel.traverse(node=>{
-    if(node.isMesh && node.material.name==="Car Paint")
-      node.material.color.setHex(hex);
-  });
-  showToast("ЦВЕТ КУЗОВА ИЗМЕНЁН");
+let selectedMode='single';
+function selectMode(mode){
+  selectedMode=mode;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.mode===mode));
+  $('tripInfo').textContent=mode==='online'?'Поездка с другом или комната на сервере':'За каждые 250 м пути ты получишь 500 ₵';
 }
-document.querySelectorAll("[data-paint]").forEach((button) => button.addEventListener("click", () => applyBodyPaint(Number(button.dataset.paint))));
-
-// ДОПОЛНИТЕЛЬНЫЙ ВНЕШНИЙ ТЮНИНГ: спойлер, диски, высота и тонировка.
-const tuningState = { spoiler: false, rims: "sport", ride: "stock", glass: "clear" };
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>selectMode(b.dataset.mode));
 const tuningParts = new THREE.Group();
 activeCar.add(tuningParts);
 function rebuildTuning() {
@@ -687,36 +624,12 @@ function rebuildTuning() {
       tuningParts.add(leg);
     }
   }
-  activeCar.traverse(node => {
-    if(!node.isMesh || !node.geometry || node.geometry.type!=="CylinderGeometry" || node.position.y<.25 || node.position.y>.8) return;
-    const mats=Array.isArray(node.material)?node.material:[node.material];
-    mats.forEach(m=>{
-      if(!m || !m.color) return;
-      if(m.color.getHex()===0xaaaaaa || m.color.getHex()===0xc2c8ca || m.color.getHex()===0x15191d) {
-        m.color.setHex(tuningState.rims==="dark"?0x15191d:0xc2c8ca);
-      }
-    });
-  });
-  activeCar.position.y = tuningState.ride==="low" ? -.12 : 0;
+  activeCar.position.y = tuningState.ride==="low" ? -.068 : 0;
   contact.position.y=.057-activeCar.position.y;
-
 }
-document.querySelectorAll("[data-tune]").forEach(button=>button.addEventListener("click",()=>{
-  tuningState[button.dataset.tune]=button.dataset.value==="on"?true:button.dataset.value==="off"?false:button.dataset.value;
-  storage.setItem("dco_tuning",JSON.stringify(tuningState));
-  rebuildTuning();
-  document.querySelectorAll("[data-tune]").forEach(b=>b.classList.toggle("active",b.dataset.tune===button.dataset.tune && b.dataset.value===button.dataset.value));
-  const status=document.getElementById("tuningStatus");
-  if(status) status.textContent="ТЮНИНГ ПРИМЕНЁН • "+button.textContent;
-}));
-try { Object.assign(tuningState,JSON.parse(storage.getItem("dco_tuning")||"{}")); } catch {}
-rebuildTuning();
+const playBtn=$("playBtn");
+const garage=studio(renderer,activeCar,$('turntable'));
 
-
-// ЗАПУСК
-const playBtn = document.getElementById("playBtn");
-const nameInput=document.getElementById("playerName");
-nameInput.value=storage.getItem("dco_driver")||"Driver";
 function releaseInputs(){
   for(const key in keys) keys[key]=false;
   wheelSteerInput=0;
@@ -737,17 +650,17 @@ document.getElementById("backBtn").addEventListener("click",()=>{
   document.body.classList.remove("game-active","on-foot");
   document.getElementById("startScreen").hidden=false;
   document.getElementById("toast").style.display="none";
-  speed=0;heading=0;carCondition=100;activeCar.rotation.y=0;
+  orbitDrag=null;orbitYaw=orbitPitch=0;speed=0;heading=0;carCondition=100;activeCar.rotation.y=0;
   document.getElementById("carCondition").textContent="100%";
   document.getElementById("carCondition").style.color="";
-  damageGroup.clear();
+  releaseObject(damageGroup);damageGroup.clear();
   for(const p of smokePuffs){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();}
   smokePuffs.length=0;
   gearMode="D";gearButtons.forEach(b=>b.classList.toggle("active",b.dataset.gear==="D"));
   cameraMode="third";cameraBtn.textContent="КАМЕРА";
   showCockpit();
-  applyMap(selectedMap);
-  document.querySelector('[data-menu-tab="play"]').click();
+  network.close();saveProgress();closeWorldMap.click();
+  ui.go('home');
   ++vehicleLoadToken;
 });
 window.addEventListener("keydown",e=>{
@@ -757,56 +670,85 @@ window.addEventListener("keydown",e=>{
   else if(e.code==="KeyM")(worldMapOverlay.classList.contains("open")?closeWorldMap:miniMapBtn).click();
 });
 
-if (playBtn) {
-  playBtn.disabled=false;
-  playBtn.innerHTML="НАЧАТЬ ИГРУ <span>➜</span>";
-  playBtn.addEventListener("click", async () => {
-    if (selectedMode === "online") { showToast("ОНЛАЙН ПОЯВИТСЯ ПОСЛЕ ПОДКЛЮЧЕНИЯ СЕРВЕРА"); return; }
-    if(playBtn.disabled || started)return;
-    const menu=document.getElementById("startScreen");
-    menu.inert=true;
-    playBtn.disabled=true;
-    playBtn.textContent="ЗАГРУЗКА МАШИН И УЛИЦ…";
-    startEngineAudio();
-    if(engineGain)engineGain.gain.setValueAtTime(0,audioContext.currentTime);
-    let loaded=false;
-    try{
-      const [player]=await Promise.all([loadSelectedVehicle(),Promise.race([readyForStreet,new Promise(done=>setTimeout(done,8000))])]);
-      loaded=player;
-    }finally{
-      menu.inert=false;
-      playBtn.disabled=false;
-      playBtn.innerHTML="НАЧАТЬ ИГРУ <span>➜</span>";
+// Перетаскивание свободной части экрана поворачивает камеру вокруг машины.
+let orbitDrag=null,orbitYaw=0,orbitPitch=0;
+canvas3D.onpointerdown=e=>{
+  if(!started||cameraMode!=='third'||playerMode!=='car')return;
+  orbitDrag=[e.clientX,e.clientY,orbitYaw,orbitPitch];canvas3D.setPointerCapture(e.pointerId);
+};
+canvas3D.onpointermove=e=>{
+  if(!orbitDrag)return;
+  orbitYaw=orbitDrag[2]+(e.clientX-orbitDrag[0])*.008;
+  orbitPitch=THREE.MathUtils.clamp(orbitDrag[3]+(e.clientY-orbitDrag[1])*.006,-.29,.82);
+};
+canvas3D.onpointerup=canvas3D.onpointercancel=()=>orbitDrag=null;
+
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function phase(percent,label){
+  $('phase').textContent=label;$('pct').textContent=percent+'%';
+  $('rail').firstElementChild.style.width=percent+'%';
+}
+let launching=false;
+async function startTrip(){
+  if(launching||started)return;
+  launching=true;
+  const panel=$('startScreen'),loading=$('loading'),modeOnline=selectedMode==='online';
+  panel.inert=true;loading.hidden=false;
+  const theme=districts[selectedMap],began=performance.now();
+  $('loadTitle').textContent=theme.label;
+
+  $('loadArt').style.backgroundImage=getComputedStyle(document.querySelector('[data-map="'+selectedMap+'"] div')).backgroundImage;
+  $('loadArt').style.backgroundSize='100% 100%,300% auto';
+  $('loadArt').style.backgroundPosition=({moscow:0,grozny:50,dubai:100})[selectedMap]+'% 44%';
+  phase(6,'Подготавливаем автомобиль');
+  try{
+    startEngineAudio();if(engineGain)engineGain.gain.setValueAtTime(0,audioContext.currentTime);
+    await wait(85);garage.close();scene.add(activeCar);
+    if(!await loadSelectedVehicle(p.selected))throw Error('Не удалось загрузить автомобиль');
+    driveStats=performanceFor(p.selected,tuningState);
+    phase(28,'Строим улицы и набережные');await wait(95);
+    if(world?.id!==selectedMap){
+      world?.dispose();world=null;colliders.length=0;
+      world=buildCity(scene,colliders,sun,selectedMap);
     }
-    if(!loaded)return;
-    rebuildTuning();
-    applyMap(selectedMap);
-    releaseInputs();
-    trafficSim=createTraffic(density,districts[selectedMap].x);
-    traffic=trafficSim.cars;
+    phase(54,'Загружаем здания и транспорт');await Promise.all([world.ready,readyForStreet,wait(100)]);
+    if(modeOnline&&!network.ready)throw Error('Соединение прервано. Подключись ещё раз.');
+    releaseInputs();applyMap(selectedMap);
+    trafficSim=createTraffic(modeOnline?0:density,theme.x,281,theme.grid);
+    traffic=trafficSim.cars;world.players=[];
+    if(modeOnline){
+      const slot=network.slot;
+      activeCar.position.x=slot%2?lane:-lane;
+      activeCar.position.z=-48-Math.floor(slot/2)*7;
+    }
     camera.position.set(activeCar.position.x,2.70,activeCar.position.z-6.55);
     camera.lookAt(activeCar.position.x,1.32,activeCar.position.z+2.7);
-    document.getElementById("netText").textContent=districts[selectedMap].label.toUpperCase();
-    document.getElementById("playerCount").textContent="ОДИНОЧНАЯ ИГРА";
-    started = true;
-    if(timeMode==="night" && !headlightsOn) lightsControlBtn.click();
-    clock.getDelta();
-    startEngineAudio();
-    document.getElementById("startScreen").hidden=true;
-    document.querySelectorAll(".topbar,.left-panel,.right-panel,.bottom-controls").forEach((el) => el.classList.add("game-hud-visible"));
-    document.body.classList.add("game-active");
-    const driverName = document.getElementById("playerName");
-    storage.setItem("dco_driver",driverName.value);
-    const playerHudName = document.getElementById("playerHudName");
-    if (playerHudName && driverName) playerHudName.textContent = (driverName.value || "ВОДИТЕЛЬ").toUpperCase().slice(0, 18);
-
-    animate();
-  });
+    $('netText').textContent=theme.label.toUpperCase();
+    $('playerCount').textContent=modeOnline?'ОНЛАЙН':'';
+    $('playerHudName').textContent=p.driver.toUpperCase().slice(0,18);
+    $('tripCash').textContent=fmt(p.cash);
+    phase(81,'Настраиваем свет и камеру');await wait(85);
+    if(timeMode==='night'&&!headlightsOn)lightsControlBtn.click();
+    updateTailLights(false);
+    world.update(activeCar.position,camera,0,graphicsQuality,weatherMode,sun);
+    fleet.sync(traffic,activeCar.position,timeMode==='night',scene.fog.far,graphicsQuality);
+    renderer.render(scene,camera);
+    phase(100,'Можно ехать');await wait(Math.max(200,1450-(performance.now()-began)));
+    if(modeOnline&&!network.ready)throw Error('Связь потеряна. Повтори подключение.');
+    panel.hidden=true;document.body.classList.add('game-active');
+    started=true;clock.getDelta();animate();
+  }catch(e){
+    console.error(e);network.close();started=false;panel.hidden=false;document.body.classList.remove('game-active');
+    ui.go('play');showToast(e.message||'Ошибка запуска');
+  }finally{loading.hidden=true;panel.inert=false;launching=false}
 }
+playBtn.disabled=false;
+playBtn.onclick=()=>selectedMode==='online'?ui.go('network'):startTrip();
 
 // ЖИВАЯ КАРТА ГОРОДА: мини-карта и полноэкранный вид с положением машины.
 let lastMapUpdate=0;
 function refreshCityMaps(force=false) {
+  if(!world)return;
   const now=performance.now();
   if(!force && now-lastMapUpdate<100)return;
   lastMapUpdate=now;
@@ -838,7 +780,7 @@ function updateHUD() {
   const speedEl = document.getElementById("speed");
   if (speedEl) speedEl.textContent = Math.round(Math.abs(speed) * 3.6);
   const speedFill = document.getElementById("speedFill");
-  if (speedFill) speedFill.style.width = Math.min(100, Math.abs(speed) / 32 * 100) + "%";
+  if (speedFill) speedFill.style.width = Math.min(100, Math.abs(speed) / (driveStats.max/3.6) * 100) + "%";
   const gearEl = document.getElementById("gear");
   if (gearEl) gearEl.textContent = gearMode;
   refreshCityMaps();
@@ -859,6 +801,7 @@ document.querySelectorAll("[data-density]").forEach(button=>button.addEventListe
 }));
 function updateLighting() {
   const night=timeMode==="night";
+  if(!world||selectedMap!==world.id)return;
   world.lighting(districts[selectedMap],night,weatherMode,sun,hemiLight,renderer);
   activeCar.traverse(node=>{
     for (const material of [].concat(node.material||[])) {
@@ -869,10 +812,10 @@ function updateLighting() {
 function applyMap(id) {
   selectedMap=id;
   const city=districts[id];
-  activeCar.position.set(city.x-lane,tuningState.ride==="low"?-.12:0,-48);
+  activeCar.position.set(city.x-lane,tuningState.ride==="low"?-.068:0,-48);
   contact.position.y=.057-activeCar.position.y;
   document.querySelectorAll("[data-map]").forEach(b=>b.classList.toggle("selected",b.dataset.map===id));
-  document.getElementById("assetStatus").textContent=city.label+"  /  "+city.avenue+"    •    Свободная поездка";
+  document.getElementById("assetStatus").textContent=city.label+"   /   "+vehicleCatalog[p.selected].name;
   updateLighting();
 }
 document.querySelectorAll("[data-map]").forEach(button=>button.addEventListener("click",()=>applyMap(button.dataset.map)));
@@ -1037,18 +980,25 @@ function animate() {
     }else{
 
       if (keys.handbrake) speed = Math.sign(speed)*Math.max(0,Math.abs(speed)-32*dt);
-      else if (keys.gas && gearMode === "D") speed = Math.min(speed + 12 * dt, 32);
+      else if (keys.gas && gearMode === "D") speed = Math.min(speed + driveStats.accel * dt, driveStats.max/3.6);
       else if (keys.gas && gearMode === "R") speed = Math.max(speed - 7 * dt, -8);
-      else if (keys.brake) speed = Math.sign(speed)*Math.max(0,Math.abs(speed)-25*dt);
+      else if (keys.brake) speed = Math.sign(speed)*Math.max(0,Math.abs(speed)-driveStats.braking*dt);
       else speed *= Math.pow(keys.handbrake ? 0.90 : 0.988,dt*60);
 
       const steeringPower = Math.min(Math.abs(speed) / 7, 1);
       const steerInput = Math.abs(wheelSteerInput) > 0.08 ? wheelSteerInput : (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-      heading -= steerInput * 1.45 * steeringPower * dt * (speed >= 0 ? 1 : -1);
+      heading -= steerInput * driveStats.steer * steeringPower * dt * (speed >= 0 ? 1 : -1);
       const forward = new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
       const nextX = activeCar.position.x + forward.x * speed * dt;
       const nextZ = activeCar.position.z + forward.z * speed * dt;
       if (!blocked(nextX,nextZ)) {
+        const traveled=Math.abs(speed*dt);
+        const reward=earn(p,traveled);
+        if(reward){saveProgress();$('tripCash').textContent=fmt(p.cash);showToast('Пробег 250 м  +'+fmt(reward))}
+        for(const node of currentPlayerModel.userData.wheels||[]){
+          node.rotation.order='YXZ';node.rotation.x+=speed*dt/.36;
+          if(node.position.z>0)node.rotation.y=-steerInput*.37;
+        }
         activeCar.position.x=nextX;activeCar.position.z=nextZ;activeCar.rotation.y=heading;
       } else {
         const now=performance.now();
@@ -1071,9 +1021,13 @@ function animate() {
         camera.position.lerp(cockpitEye,1-Math.exp(-dt*12));
         camera.lookAt(cockpitLook);
       }else{
-        const desiredCamera=new THREE.Vector3(activeCar.position.x-Math.sin(heading)*6.55,2.70,activeCar.position.z-Math.cos(heading)*6.55);
+        if(!orbitDrag&&Math.abs(speed)>2){
+          const decay=Math.exp(-dt*3.5);orbitYaw*=decay;orbitPitch*=decay;
+        }
+        const az=heading+orbitYaw,d=6.55*Math.cos(orbitPitch);
+        const desiredCamera=new THREE.Vector3(activeCar.position.x-Math.sin(az)*d,2.70+Math.sin(orbitPitch)*6.55,activeCar.position.z-Math.cos(az)*d);
         camera.position.lerp(desiredCamera,1-Math.exp(-dt*7));
-        const cameraFocus=new THREE.Vector3(activeCar.position.x+Math.sin(heading)*2.7,1.32,activeCar.position.z+Math.cos(heading)*2.7);
+        const cameraFocus=new THREE.Vector3(activeCar.position.x+Math.sin(az)*2.7,1.32,activeCar.position.z+Math.cos(az)*2.7);
         camera.lookAt(cameraFocus);
       }
     }
@@ -1083,6 +1037,7 @@ function animate() {
       if(p.life<=0){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();smokePuffs.splice(i,1);}
     }
     if(playerMode==="car"&&carCondition<55&&performance.now()-lastSmokeAt>1350){lastSmokeAt=performance.now();spawnSmokePuff();}
+    if(selectedMode==='online')world.players=network.update(activeCar,dt);
     updateHUD();
   }
   const focus=playerMode==="walk"?person.position:activeCar.position;
@@ -1092,5 +1047,12 @@ function animate() {
   renderer.render(scene, camera);
 }
 
+const network=online({p,scene,remotePriora,dressVehicle,getMap:()=>selectedMap,start:startTrip,toast:showToast,storage});
+ui=createMenu({p,save:saveProgress,showToast,studio:garage,preview:loadSelectedVehicle,network,selectMode,refreshRoute:()=>applyMap(selectedMap)});
 applyMap("moscow");
-updateHUD();
+if(touchScreen){setGraphicsQuality("medium");$('toast').style.display='none'}
+phase(63,'Готовим меню');
+Promise.all([document.fonts.ready,wait(430)]).then(async()=>{
+  phase(100,'Готово');await wait(240);
+  if(!launching)$('loading').hidden=true;
+});

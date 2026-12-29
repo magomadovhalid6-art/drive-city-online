@@ -1,11 +1,13 @@
 // Координаты используются и для дорог, и для навигации, и для движения.
 export const roads = [-1100,-900,-700,-600,-500,-400,-300,-200,-100,0,100,200,300,400,500,600,700,900,1100];
 export const districts = {
-  moscow: { x:0, label:"Москва", avenue:"Сити", sky:0x3984c0, horizon:0xe2eef4, sun:0xffedce },
-  grozny: { x:500, label:"Грозный", avenue:"Площадь", sky:0x417fb4, horizon:0xffe7cd, sun:0xffdbad },
-  dubai: { x:-500, label:"Дубай", avenue:"Марина", sky:0x3891bd, horizon:0xffdfbc, sun:0xffd398 }
+  moscow: { x:0, label:"Москва", avenue:"Кремль · Москва-Сити", sky:0x3984c0, horizon:0xe2eef4, sun:0xffedce,
+    grid:roads,seed:1976,river:100,axis:'z',water:'Москва-река' },
+  grozny: { x:0, label:"Грозный", avenue:"Сердце Чечни · Грозный-Сити", sky:0x417fb4, horizon:0xffe7cd, sun:0xffdbad,
+    grid:[-1100,-950,-770,-610,-440,-320,-200,-100,0,100,215,335,490,675,820,960,1100],seed:812,river:-200,axis:'x',water:'Сунжа' },
+  dubai: { x:0, label:"Дубай", avenue:"Бурдж-Халифа · Марина", sky:0x3891bd, horizon:0xffdfbc, sun:0xffd398,
+    grid:[-1100,-870,-660,-490,-290,-100,0,100,300,455,650,900,1100],seed:971,river:-100,axis:'x',water:'Марина' }
 };
-
 export function randomSeries(seed) {
   return () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -24,45 +26,45 @@ export function signal(t, phase, horizontal) {
   return s < 9 ? "green" : s < 11 ? "amber" : "red";
 }
 
-function roadAhead(i,j,dir) {
-  const [dx,dz] = dirs[dir];
-  return roads[i+dx] !== undefined && roads[j+dz] !== undefined;
-}
-
-function junction(car,i,j,dir,rng) {
-  car.i=i; car.j=j; car.dir=dir;
-  car.phase = phaseAt(i,j);
-  const right = (dir+1)%4;
-  car.turn = !roadAhead(i,j,dir) || (roadAhead(i,j,right) && rng()<0.38);
-  car.committed=false;
-  car.limit = car.turn ? arc : entry*2;
-}
-
-// s = 0 на входе в перекрёсток. На повороте скорость направлена по касательной.
-function pose(car) {
-  const [dx,dz] = dirs[car.dir];
-  const a = car.turn && car.s>0 ? car.s/radius : 0;
-  const f = (a ? radius*Math.sin(a) : car.s) - entry;
-  const r = lane + radius*(1-Math.cos(a));
-  car.x = roads[car.i]+f*dx-r*dz;
-  car.z = roads[car.j]+f*dz+r*dx;
-  car.yaw = Math.atan2(dx,dz)-a;
-  car.fx = Math.sin(car.yaw); car.fz = Math.cos(car.yaw);
-}
-
-function advance(car,ds,rng) {
-  car.s+=ds;
-  if(car.s>=car.limit) {
-    const dir=(car.dir+(car.turn?1:0))%4;
-    const [dx,dz]=dirs[dir], i=car.i+dx, j=car.j+dz;
-    const length=Math.abs(roads[i]-roads[car.i])+Math.abs(roads[j]-roads[car.j]);
-    car.s -= car.limit + length - 2*entry;
-    junction(car,i,j,dir,rng);
+export function createTraffic(count,center=0,seed=281,roads=districts.moscow.grid) {
+  function roadAhead(i,j,dir) {
+    const [dx,dz] = dirs[dir];
+    return roads[i+dx] !== undefined && roads[j+dz] !== undefined;
   }
-  pose(car);
-}
 
-export function createTraffic(count,center=0,seed=281) {
+  function junction(car,i,j,dir,rng) {
+    car.i=i; car.j=j; car.dir=dir;
+    car.phase = phaseAt(i,j);
+    const right = (dir+1)%4;
+    car.turn = !roadAhead(i,j,dir) || (roadAhead(i,j,right) && rng()<0.38);
+    car.committed=false;
+    car.limit = car.turn ? arc : entry*2;
+  }
+
+  // s = 0 на входе в перекрёсток. На повороте скорость направлена по касательной.
+  function pose(car) {
+    const [dx,dz] = dirs[car.dir];
+    const a = car.turn && car.s>0 ? car.s/radius : 0;
+    const f = (a ? radius*Math.sin(a) : car.s) - entry;
+    const r = lane + radius*(1-Math.cos(a));
+    car.x = roads[car.i]+f*dx-r*dz;
+    car.z = roads[car.j]+f*dz+r*dx;
+    car.yaw = Math.atan2(dx,dz)-a;
+    car.fx = Math.sin(car.yaw); car.fz = Math.cos(car.yaw);
+  }
+
+  function advance(car,ds,rng) {
+    car.s+=ds;
+    if(car.s>=car.limit) {
+      const dir=(car.dir+(car.turn?1:0))%4;
+      const [dx,dz]=dirs[dir], i=car.i+dx, j=car.j+dz;
+      const length=Math.abs(roads[i]-roads[car.i])+Math.abs(roads[j]-roads[car.j]);
+      car.s -= car.limit + length - 2*entry;
+      junction(car,i,j,dir,rng);
+    }
+    pose(car);
+  }
+
   const rng=randomSeries(seed), cars=[];
   let time=0;
   const player={x:center-lane,z:-48};
@@ -80,14 +82,14 @@ export function createTraffic(count,center=0,seed=281) {
   // Берём участки дороги вблизи игрока. Повторная расстановка только за туманом.
   function spawn(car,initial) {
     const sample = {};
-    for(let k=0;k<180;k++) {
+    for(let k=0;k<(initial?1200:180);k++) {
       const i=Math.floor(rng()*roads.length),j=Math.floor(rng()*roads.length);
       const d=Math.floor(rng()*4),[dx,dz]=dirs[d];
       if(!roadAhead(i,j,(d+2)%4) || !roadAhead(i,j,(d+1)%4)) continue;
       const span = Math.abs(roads[i]-roads[i-dx])+Math.abs(roads[j]-roads[j-dz]);
       place(sample,i,j,d,23+rng()*(span-46));
       const dist=Math.hypot(sample.x-player.x,sample.z-player.z);
-      if(dist>(initial?245:380) || (!initial && dist<275) || !clear(sample.x,sample.z,car)) continue;
+      if(dist>(initial?(k<180?245:370):380) || (!initial && dist<275) || !clear(sample.x,sample.z,car)) continue;
       Object.assign(car,sample);
       return true;
     }
