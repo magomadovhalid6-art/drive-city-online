@@ -1396,7 +1396,8 @@ function drawCityMap(canvas) {
 }
 function refreshCityMaps() {
   drawCityMap(document.getElementById("miniMapCanvas"));
-  drawCityMap(document.getElementById("worldMapCanvas"));
+  const overlay = document.getElementById("worldMapOverlay");
+  if (overlay && overlay.classList.contains("open")) drawCityMap(document.getElementById("worldMapCanvas"));
   const label = document.getElementById("mapCoordinates");
   if (label && activeCar) label.textContent = "ПОЗИЦИЯ: " + Math.round(activeCar.position.x) + " м / " + Math.round(activeCar.position.z) + " м";
 }
