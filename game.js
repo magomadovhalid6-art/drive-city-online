@@ -615,7 +615,7 @@ function addPrioraInterior() {
 }
 
 // ЗАГРУЗКА НАСТОЯЩЕЙ МОДЕЛИ PRIORА
-function loadPriora() {
+function loadPriora(requestToken = ++vehicleLoadToken) {
   showToast("ЗАГРУЖАЕМ 3D PRIORA...");
 
   const urls = [
@@ -633,6 +633,7 @@ function loadPriora() {
     loader.load(
       urls[index],
       (gltf) => {
+        if (requestToken !== vehicleLoadToken) return;
         const model = gltf.scene;
         model.updateMatrixWorld(true);
 
@@ -667,6 +668,8 @@ function loadPriora() {
         modelPivot.add(model);
 
         activeCar.remove(placeholder);
+        if (currentPlayerModel) activeCar.remove(currentPlayerModel);
+        currentPlayerModel = modelPivot;
         activeCar.add(modelPivot);
         if (selectedPaint !== null) applyBodyPaint(selectedPaint);
         // Интерьер не используется: камера всегда снаружи автомобиля.
@@ -889,23 +892,31 @@ function blocked(x, z) {
   return false;
 }
 
-// ДЕНЬГИ И ГАРАЖ
+// ДЕНЬГИ И ГАРАЖ — ВСЕ ДОСТУПНЫЕ МАШИНЫ БЕСПЛАТНЫ
 let money = Number(localStorage.getItem("dco_money")) || 10000;
 let distance = 0;
-let selectedCar = "priora";
+let selectedCar = localStorage.getItem("dco_selected_car") || "priora";
 let started = false;
 
-const prices = {
-  priora: 0,
-  bmw: 25000,
-  mercedes: 35000
+const vehicleCatalog = {
+  priora: { name: "LADA PRIORA", source: "local", height: 4.5 },
+  niva: { name: "NIVA • SUV", source: "https://mint.gg/free-3d-models/download/1990s-boxy-suv.glb", height: 4.7 },
+  granta: { name: "GRANTA • SEDAN", source: "https://mint.gg/free-3d-models/download/1990s-family-sedan.glb", height: 4.5 },
+  camry80: { name: "CAMRY 80 • CLASSIC", source: "https://mint.gg/free-3d-models/download/1980s-boxy-sedan.glb", height: 4.6 },
+  blackSedan: { name: "BLACK SEDAN", source: "https://mint.gg/free-3d-models/download/black-sedan-car.glb", height: 4.5 },
+  silverSedan: { name: "SILVER SEDAN", source: "https://mint.gg/free-3d-models/download/silver-sedan-car.glb", height: 4.5 },
+  familySedan: { name: "90s FAMILY SEDAN", source: "https://mint.gg/free-3d-models/download/1990s-family-sedan.glb", height: 4.5 }
 };
-
-let owned = JSON.parse(localStorage.getItem("dco_owned") || '["priora"]');
+const prices = Object.fromEntries(Object.keys(vehicleCatalog).map((id) => [id, 0]));
+let owned = Object.keys(vehicleCatalog);
+let vehicleLoadToken = 0;
+const vehicleGLBCache = new Map();
+let currentPlayerModel = null;
 
 function saveProgress() {
   localStorage.setItem("dco_money", String(money));
   localStorage.setItem("dco_owned", JSON.stringify(owned));
+  localStorage.setItem("dco_selected_car", selectedCar);
 }
 
 function showToast(message) {
@@ -916,61 +927,68 @@ function showToast(message) {
   setTimeout(() => toast.style.display = "none", 2500);
 }
 
-// ГАРАЖ: ВЫБОР И ПОКУПКА АВТОМОБИЛЕЙ
-const carChoices = document.getElementById("carChoices");
+async function loadSelectedVehicle() {
+  const config = vehicleCatalog[selectedCar] || vehicleCatalog.priora;
+  const token = ++vehicleLoadToken;
+  showToast("ЗАГРУЖАЕМ: " + config.name);
+  if (selectedCar === "priora") {
+    loadPriora(token);
+    return;
+  }
+  try {
+    let promise = vehicleGLBCache.get(selectedCar);
+    if (!promise) {
+      promise = loadGLB(config.source);
+      vehicleGLBCache.set(selectedCar, promise);
+    }
+    const source = await promise;
+    if (token !== vehicleLoadToken) return;
+    const model = prepareCityModel(source, config.height, "length");
+    model.rotation.y = 0;
+    activeCar.remove(placeholder);
+    if (currentPlayerModel) activeCar.remove(currentPlayerModel);
+    currentPlayerModel = model;
+    activeCar.add(model);
+    if (selectedPaint !== null) applyBodyPaint(selectedPaint);
+    showToast(config.name + " ГОТОВА К ПОЕЗДКЕ");
+  } catch (error) {
+    vehicleGLBCache.delete(selectedCar);
+    console.warn("Не удалось загрузить выбранную GLB-модель:", error);
+    showToast("GLB НЕ ЗАГРУЗИЛАСЬ — ПРОВЕРЬ ИНТЕРНЕТ");
+  }
+}
 
+// ГАРАЖ: выбор без оплаты и без блокировок
+const carChoices = document.getElementById("carChoices");
 function updateGarageUI() {
   if (!carChoices) return;
   carChoices.querySelectorAll("[data-car]").forEach((button) => {
     const model = button.dataset.car;
-    const isOwned = owned.includes(model);
+    const config = vehicleCatalog[model];
     const isSelected = selectedCar === model;
-    const price = prices[model] || 0;
-    const name = model === "priora" ? "ПРИОРА" : model === "bmw" ? "BMW" : "MERCEDES";
+    const title = config?.name || model.toUpperCase();
     const small = button.querySelector("small");
-    if (small) small.textContent = isOwned ? (isSelected ? "ВЫБРАНА" : "В ГАРАЖЕ") : "$" + price.toLocaleString("ru-RU");
+    if (small) small.textContent = isSelected ? "ВЫБРАНА" : "БЕСПЛАТНО";
     button.classList.toggle("selected", isSelected);
-    button.classList.toggle("locked", !isOwned);
-    button.setAttribute("aria-label", name + (isOwned ? (isSelected ? ", выбрана" : ", в гараже") : ", купить за " + price));
+    button.classList.remove("locked");
+    button.setAttribute("aria-label", title + (isSelected ? ", выбрана" : ", бесплатно"));
   });
 }
-
 if (carChoices) {
   carChoices.querySelectorAll("[data-car]").forEach((button) => {
     button.addEventListener("click", () => {
       const model = button.dataset.car;
-      const price = prices[model] || 0;
-      if (!owned.includes(model)) {
-        if (money < price) {
-          showToast("НЕ ХВАТАЕТ ДЕНЕГ ДЛЯ ПОКУПКИ");
-          return;
-        }
-        money -= price;
-        owned.push(model);
-        saveProgress();
-        showToast("ПОКУПКА УСПЕШНА: " + model.toUpperCase());
-      } else {
-        showToast("ВЫБРАНА: " + model.toUpperCase());
-      }
+      if (!vehicleCatalog[model]) return;
       selectedCar = model;
+      saveProgress();
       updateGarageUI();
       updateHUD();
+      if (started) loadSelectedVehicle();
+      else showToast(vehicleCatalog[model].name + " ВЫБРАНА • БЕСПЛАТНО");
     });
   });
 }
 updateGarageUI();
-
-const sellCarBtn = document.getElementById("sellCarBtn");
-if (sellCarBtn) sellCarBtn.addEventListener("click", () => {
-  if (selectedCar === "priora") { showToast("ОСНОВНУЮ ПРИОРУ ПРОДАТЬ НЕЛЬЗЯ"); return; }
-  if (!owned.includes(selectedCar)) { showToast("ЭТА МАШИНА НЕ ПРИОБРЕТЕНА"); return; }
-  const refund = Math.floor((prices[selectedCar] || 0) * 0.7);
-  money += refund;
-  owned = owned.filter((item) => item !== selectedCar);
-  selectedCar = "priora";
-  saveProgress(); updateGarageUI(); updateHUD();
-  showToast("АВТОМОБИЛЬ ПРОДАН: +$" + refund);
-});
 
 // УПРАВЛЕНИЕ: РУЛЬ, ПЕДАЛИ И МЕХАНИЧЕСКИЙ СЕЛЕКТОР D/R/N
 const keys = { gas: false, brake: false, handbrake: false, left: false, right: false };
@@ -1114,15 +1132,7 @@ if (playBtn) {
     const playerHudName = document.getElementById("playerHudName");
     if (playerHudName && driverName) playerHudName.textContent = (driverName.value || "ВОДИТЕЛЬ").toUpperCase().slice(0, 18);
 
-    if (selectedCar === "priora") {
-      activeCar.remove(placeholder);
-      activeCar.add(placeholder);
-      loadPriora();
-    } else {
-      activeCar.remove(placeholder);
-      activeCar.add(placeholder);
-      showToast("МАШИНА ВЫБРАНА");
-    }
+    loadSelectedVehicle();
   });
 }
 
