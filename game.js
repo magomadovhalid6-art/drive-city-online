@@ -107,6 +107,7 @@ const clock = new THREE.Clock();
 const colliders = [];
 const traffic = [];
 const cityBuildingGroups = [];
+const cityTreeGroups = [];
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
 const loader = new GLTFLoader();
@@ -213,6 +214,7 @@ function addCityTree(x,z,scale=1){
  for(let b=0;b<4;b++){const br=new THREE.Mesh(new THREE.CylinderGeometry(.05,.11,1.35,7),bark);br.position.set(Math.cos(b*Math.PI/2)*.38,2.25,Math.sin(b*Math.PI/2)*.38);br.rotation.z=Math.cos(b*Math.PI/2)*-.55;br.rotation.x=Math.sin(b*Math.PI/2)*.55;tree.add(br);}
  for(let k=0;k<7;k++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(k<3?1.02:.48,14,12),treeLeafMats[k%3]);leaf.position.set(k<3?(Math.random()-.5)*.5:Math.cos(k*Math.PI/2)*.75,2.8+(k<3?k*.58:Math.random()*.5),k<3?(Math.random()-.5)*.5:Math.sin(k*Math.PI/2)*.75);leaf.scale.set(1.1,1.12,1.08);leaf.castShadow=true;tree.add(leaf);}
  tree.position.set(x,0,z);tree.scale.setScalar(scale);scene.add(tree);
+ cityTreeGroups.push({group:tree,x,z,scale});
 }
 
 function addDistrictBuilding(x, z, w, d, h, color) {
@@ -811,92 +813,147 @@ function addAssetCopies(source, positions, targetHeight, kind) {
   }
 }
 async function loadRealisticCityAssets() {
-  // Готовые текстурированные GLB-модели Mint. Все перечисленные модели опубликованы под CC0.
-  // Ссылки ведут на прямые GLB-загрузки; если внешний сервер недоступен, исходный город останется видимым.
+  // Настоящие текстурированные GLB-ассеты с PBR-картами (CC0).
+  // GLB загружаются один раз и переиспользуются клонами, чтобы не повторять сетевые запросы.
   const sources = {
-    apartmentA: "https://mint.gg/free-3d-models/download/apartment-tower-block.glb",
-    apartmentB: "https://mint.gg/free-3d-models/download/modern-apartment-building.glb",
-    shop: "https://mint.gg/free-3d-models/download/convenience-store-building.glb",
+    apartment: "https://mint.gg/free-3d-models/download/modern-apartment-building.glb",
+    house: "https://mint.gg/free-3d-models/download/modern-house.glb",
+    tower: "https://mint.gg/free-3d-models/download/glass-skyscraper-tower.glb",
     carBlack: "https://mint.gg/free-3d-models/download/black-sedan-car.glb",
     carSilver: "https://mint.gg/free-3d-models/download/silver-sedan-car.glb",
-    carClassic: "https://mint.gg/free-3d-models/download/1990s-family-sedan.glb"
+    carModern: "https://mint.gg/free-3d-models/download/realistic-modern-car.glb",
+    treeOak: "https://mint.gg/free-3d-models/download/oak-tree.glb",
+    treePine: "https://mint.gg/free-3d-models/download/pine-tree.glb",
+    grassClump: "https://mint.gg/free-3d-models/download/green-grass-clump.glb"
   };
-
+  const status = document.getElementById("assetStatus");
+  if (status) status.textContent = "ЗАГРУЗКА PBR GLB-МОДЕЛЕЙ…";
   const results = await Promise.allSettled(
-    Object.entries(sources).map(async ([key, url]) => [key, await loadGLB(url)])
+    Object.entries(sources).map(async ([key,url]) => [key,await loadGLB(url)])
   );
   const assets = {};
+  const failed = [];
   for (const result of results) {
     if (result.status === "fulfilled") assets[result.value[0]] = result.value[1];
-    else console.warn("Не удалось загрузить внешний GLB:", result.reason);
+    else failed.push(result.reason);
   }
 
-  const buildingModels = [assets.apartmentA, assets.apartmentB, assets.shop].filter(Boolean);
-  const carModels = [assets.carBlack, assets.carSilver, assets.carClassic].filter(Boolean);
-  const status = document.getElementById("assetStatus");
-  if (status) {
-    status.textContent = "GLB: " + buildingModels.length + "/3 ЗДАНИЯ · " + carModels.length + "/3 АВТО";
-  }
+  const prepare = (source,height,axis="y") => {
+    const model=prepareCityModel(source,height,axis);
+    model.traverse(node=>{
+      if(!node.isMesh)return;
+      node.castShadow=false;
+      node.receiveShadow=false;
+      const mats=Array.isArray(node.material)?node.material:[node.material];
+      for(const mat of mats)if(mat){
+        mat.envMapIntensity=1.15;
+        if(mat.map)mat.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+      }
+    });
+    return model;
+  };
 
-  // Заменяем процедурные коробки зданий готовыми моделями. Старые коллайдеры сохраняются,
-  // поэтому столкновения с домами продолжают работать.
-  if (buildingModels.length) {
-    for (let i = 0; i < cityBuildingGroups.length; i++) {
-      const item = cityBuildingGroups[i];
-      item.group.visible = false;
-      const source = item.h <= 20 && assets.shop
-        ? assets.shop
-        : buildingModels[i % buildingModels.length];
-      const targetHeight = item.h <= 20 && source === assets.shop
-        ? Math.max(10, Math.min(18, item.h))
-        : Math.max(18, Math.min(46, item.h));
-      const model = prepareCityModel(source, targetHeight, "y");
-      model.position.set(item.x, model.position.y, item.z);
-      model.rotation.y = (i % 2) * Math.PI;
+  // ЗДАНИЯ: выбираем 30 ближайших к игровым районам объектов, дальняя застройка остаётся лёгкой.
+  const buildingSources=[assets.apartment,assets.house,assets.tower].filter(Boolean);
+  if(buildingSources.length){
+    const centers=[{x:0,z:0},{x:620,z:0},{x:-620,z:0}];
+    const nearestBuildings=cityBuildingGroups.map(item=>{
+      const distance=Math.min(...centers.map(c=>Math.hypot(item.x-c.x,item.z-c.z)));
+      return {item,distance};
+    }).sort((a,b)=>a.distance-b.distance).slice(0,30);
+    for(let i=0;i<nearestBuildings.length;i++){
+      const item=nearestBuildings[i].item;
+      item.group.visible=false;
+      const source=item.h>31&&assets.tower?assets.tower:item.h<23&&assets.house?assets.house:(assets.apartment||assets.house||assets.tower);
+      if(!source)continue;
+      const targetHeight=item.h>31?Math.min(48,Math.max(32,item.h)):Math.min(25,Math.max(15,item.h+2));
+      const model=prepare(source,targetHeight,"y");
+      model.position.set(item.x,model.position.y,item.z);
+      model.rotation.y=(i%2)*Math.PI;
       scene.add(model);
     }
   }
 
-  // Весь поток NPC получает разные готовые автомобили с PBR-материалами и текстурами.
-  if (carModels.length) {
-    for (let i = 0; i < traffic.length; i++) {
-      const trafficCar = traffic[i];
-      const replacement = prepareCityModel(carModels[i % carModels.length], 4.8, "length");
-      replacement.position.set(
-        trafficCar.mesh.position.x,
-        replacement.position.y,
-        trafficCar.mesh.position.z
-      );
-      replacement.rotation.copy(trafficCar.mesh.rotation);
-      scene.remove(trafficCar.mesh);
-      scene.add(replacement);
-      trafficCar.mesh = replacement;
-    }
+  // ГОРОДСКИЕ ДЕРЕВЬЯ: 20 близких к дороге и паркам деревьев заменяются готовыми GLB.
+  const treeSources=[assets.treeOak,assets.treePine].filter(Boolean);
+  if(treeSources.length){
+    const centers=[{x:0,z:0},{x:620,z:0},{x:-620,z:0}];
+    const selectedTrees=cityTreeGroups.map(item=>{
+      const distance=Math.min(...centers.map(c=>Math.hypot(item.x-c.x,item.z-c.z)));
+      return {item,distance};
+    }).sort((a,b)=>a.distance-b.distance).slice(0,20);
+    selectedTrees.forEach(({item},i)=>{
+      item.group.visible=false;
+      const source=treeSources[i%treeSources.length];
+      const model=prepare(source, i%3===0?8.2:7.1,"y");
+      model.position.set(item.x,model.position.y,item.z);
+      model.rotation.y=(i*1.73)%Math.PI*2;
+      scene.add(model);
+    });
+  }
 
-    // Дополнительные припаркованные машины — чередуем модели и цвета.
-    for (const side of [-1, 1]) {
-      for (let z = -270, index = 0; z <= 280; z += 110, index++) {
-        const source = carModels[(index + (side > 0 ? 1 : 0)) % carModels.length];
-        const parkedCar = prepareCityModel(source, 4.8, "length");
-        parkedCar.position.set(side * 13.5, parkedCar.position.y, z);
-        parkedCar.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
-        scene.add(parkedCar);
-        colliders.push({ x: side * 13.5, z, halfX: 2.7, halfZ: 1.35 });
+  // ТРАВА: PBR-кусты травы в скверах и зелёных зонах трёх районов.
+  if(assets.grassClump){
+    const grassSpots=[
+      [-27,-132],[-19,-116],[25,-128],[32,-111],[-28,112],[-18,132],[24,114],[31,133],
+      [548,142],[565,153],[688,-142],[704,-153],[-548,142],[-565,153],[-688,-142],[-704,-153]
+    ];
+    grassSpots.forEach(([x,z],i)=>{
+      const model=prepare(assets.grassClump,2.25+(i%3)*.22,"y");
+      model.position.set(x,0.02,z);
+      model.rotation.y=(i*2.17)%Math.PI*2;
+      scene.add(model);
+    });
+  }
+
+  // NPC И ПРИПАРКОВАННЫЕ МАШИНЫ: глянцевые кузова, стекло и встроенные текстуры.
+  const carModels=[assets.carBlack,assets.carSilver,assets.carModern].filter(Boolean);
+  if(carModels.length){
+    for(let i=0;i<traffic.length;i++){
+      const t=traffic[i],source=carModels[i%carModels.length];
+      const replacement=prepare(source,4.8,"length");
+      replacement.position.set(t.mesh.position.x,replacement.position.y,t.mesh.position.z);
+      replacement.rotation.copy(t.mesh.rotation);
+      scene.remove(t.mesh);scene.add(replacement);t.mesh=replacement;
+    }
+    for(const side of [-1,1]){
+      for(let z=-270,index=0;z<=280;z+=110,index++){
+        const source=carModels[(index+(side>0?1:0))%carModels.length];
+        const parked=prepare(source,4.8,"length");
+        parked.position.set(side*13.5,parked.position.y,z);
+        parked.rotation.y=side<0?Math.PI/2:-Math.PI/2;
+        scene.add(parked);
+        colliders.push({x:side*13.5,z,halfX:2.7,halfZ:1.35});
       }
     }
   }
 
-  const loaded = buildingModels.length + carModels.length;
-  showToast(loaded === 6
-    ? "ГОТОВЫЕ GLB: ЗДАНИЯ И АВТОМОБИЛИ ЗАГРУЖЕНЫ"
-    : "GLB ЗАГРУЖЕНО: " + loaded + "/6");
-  console.info("Готовые GLB модели загружены:", {
-    buildings: buildingModels.length,
-    cars: carModels.length,
-    replacedBuildings: buildingModels.length ? cityBuildingGroups.length : 0
-  });
+  // ЗАМЕНА ПРОЦЕДУРНЫХ ДОМИНАНТ В ОТДЕЛЬНЫХ КАРТАХ НА GLB-НЕБОСКРЁБ.
+  if(assets.tower){
+    for(const [group,x,z,height] of [
+      [mapLandmarkGroups.grozny,620,28,76],
+      [mapLandmarkGroups.dubai,-620,-28,88]
+    ]){
+      if(!group)continue;
+      group.clear();
+      const model=prepare(assets.tower,height,"y");
+      model.position.set(x,model.position.y,z);
+      group.add(model);
+    }
+  }
+
+  const counts={
+    buildings:buildingSources.length,
+    cars:carModels.length,
+    trees:treeSources.length,
+    grass:assets.grassClump?1:0
+  };
+  const total=Object.values(counts).reduce((a,b)=>a+b,0);
+  if(status)status.textContent="PBR GLB: "+counts.buildings+" ДОМОВ · "+counts.cars+" АВТО · "+counts.trees+" ДЕРЕВЬЕВ · "+counts.grass+" ТРАВА";
+  showToast(failed.length===0?"PBR GLB-МОДЕЛИ ЗАГРУЖЕНЫ":"GLB: "+total+"/9 · ПРОВЕРЬТЕ СЕТЬ");
+  console.info("PBR GLB asset result",{counts,failed:failed.length,placedBuildings:Math.min(30,cityBuildingGroups.length),placedTrees:Math.min(20,cityTreeGroups.length)});
 }
-loadRealisticCityAssets().catch((error) => console.warn("GLB city assets:", error));
+loadRealisticCityAssets().catch(error=>console.warn("PBR GLB city assets:",error));
 
 
 // СТОЛКНОВЕНИЯ
