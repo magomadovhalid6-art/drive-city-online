@@ -1295,6 +1295,75 @@ if (playBtn) {
   });
 }
 
+// ЖИВАЯ КАРТА ГОРОДА: мини-карта и полноэкранный вид с положением машины.
+function drawCityMap(canvas) {
+  if (!canvas || !canvas.getContext) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const w = canvas.width, h = canvas.height, cx = w / 2, cy = h / 2;
+  const range = 1150, scale = Math.min(w, h) / (range * 2);
+  const px = (x) => cx + x * scale;
+  const py = (z) => cy + z * scale;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#294b39"; ctx.fillRect(0, 0, w, h);
+  // Парки и кварталы
+  ctx.fillStyle = "#355b43";
+  for (let x = -1000; x < 1050; x += 200) for (let z = -1000; z < 1050; z += 200) {
+    if (Math.abs(x) < 450 && Math.abs(z) < 450) continue;
+    ctx.fillRect(px(x + 18), py(z + 18), 164 * scale, 164 * scale);
+  }
+  ctx.fillStyle = "#63716a";
+  for (let x = -430; x <= 430; x += 80) for (let z = -430; z <= 430; z += 80) {
+    if (Math.abs(x) < 30) continue;
+    ctx.fillRect(px(x - 13), py(z - 13), 26 * scale, 26 * scale);
+  }
+  // Магистрали и улицы — схема соответствует дорожной сетке игрового мира.
+  ctx.strokeStyle = "#c3c9c4"; ctx.lineWidth = Math.max(2, 11 * scale);
+  ctx.beginPath(); ctx.moveTo(px(0), 0); ctx.lineTo(px(0), h);
+  for (const x of [-1100,-900,-700,-500,500,700,900,1100]) { ctx.moveTo(px(x),0); ctx.lineTo(px(x),h); }
+  ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,py(0)); ctx.lineTo(w,py(0));
+  for (const z of [-1100,-900,-700,-500,500,700,900,1100]) { ctx.moveTo(0,py(z)); ctx.lineTo(w,py(z)); }
+  ctx.stroke();
+  ctx.strokeStyle = "#929d97"; ctx.lineWidth = Math.max(1.5, 6 * scale);
+  ctx.beginPath();
+  for (const x of [-398,-318,-238,-158,-78,78,158,238,318,398]) { ctx.moveTo(px(x),py(-460)); ctx.lineTo(px(x),py(460)); }
+  for (const z of [-400,-300,-200,-100,100,200,300,400]) { ctx.moveTo(px(-440),py(z)); ctx.lineTo(px(440),py(z)); }
+  ctx.stroke();
+  // Игрок и направление движения
+  const carX = activeCar ? activeCar.position.x : 0;
+  const carZ = activeCar ? activeCar.position.z : 0;
+  const mapX = px(carX), mapY = py(carZ);
+  ctx.save(); ctx.translate(mapX, mapY); ctx.rotate(-(heading || 0));
+  ctx.fillStyle = "#d8ff75"; ctx.strokeStyle = "#142018"; ctx.lineWidth = Math.max(2, w * .012);
+  ctx.beginPath(); ctx.moveTo(0, -w * .035); ctx.lineTo(w * .024, w * .028); ctx.lineTo(0, w * .018); ctx.lineTo(-w * .024, w * .028); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  if (canvas.id === "worldMapCanvas") {
+    ctx.fillStyle = "#f3f5e8"; ctx.font = "bold 20px sans-serif";
+    ctx.fillText("N", w - 34, 30);
+    ctx.fillStyle = "#d8ff75"; ctx.beginPath(); ctx.arc(mapX,mapY,9,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="#152018";ctx.lineWidth=3;ctx.stroke();
+  }
+}
+function refreshCityMaps() {
+  drawCityMap(document.getElementById("miniMapCanvas"));
+  drawCityMap(document.getElementById("worldMapCanvas"));
+  const label = document.getElementById("mapCoordinates");
+  if (label && activeCar) label.textContent = "ПОЗИЦИЯ: " + Math.round(activeCar.position.x) + " м / " + Math.round(activeCar.position.z) + " м";
+}
+const miniMapBtn = document.getElementById("miniMapBtn");
+const worldMapOverlay = document.getElementById("worldMapOverlay");
+const closeWorldMap = document.getElementById("closeWorldMap");
+if (miniMapBtn && worldMapOverlay) miniMapBtn.addEventListener("click", () => {
+  worldMapOverlay.classList.add("open"); worldMapOverlay.setAttribute("aria-hidden","false"); refreshCityMaps();
+});
+if (closeWorldMap && worldMapOverlay) closeWorldMap.addEventListener("click", () => {
+  worldMapOverlay.classList.remove("open"); worldMapOverlay.setAttribute("aria-hidden","true");
+});
+if (worldMapOverlay) worldMapOverlay.addEventListener("click", (event) => {
+  if (event.target === worldMapOverlay) { worldMapOverlay.classList.remove("open"); worldMapOverlay.setAttribute("aria-hidden","true"); }
+});
+
 // ИНТЕРФЕЙС
 function updateHUD() {
   const speedEl = document.getElementById("speed");
@@ -1303,6 +1372,7 @@ function updateHUD() {
   if (speedFill) speedFill.style.width = Math.min(100, Math.abs(speed) / 32 * 100) + "%";
   const gearEl = document.getElementById("gear");
   if (gearEl) gearEl.textContent = gearMode;
+  refreshCityMaps();
 
 }
 
