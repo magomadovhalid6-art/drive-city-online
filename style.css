@@ -1,5 +1,9 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap');
+@font-face{font-family:'Barlow Condensed';src:url('./vendor/fonts/barlow-condensed-latin-800-normal.woff2') format('woff2');font-weight:800;font-display:swap;unicode-range:U+0000-03FF,U+2000-206F}
+@font-face{font-family:'Manrope';src:url('./vendor/fonts/manrope-cyrillic-700-normal.woff2') format('woff2');font-weight:700;font-display:swap;unicode-range:U+0400-052F}
+@font-face{font-family:'Manrope';src:url('./vendor/fonts/manrope-cyrillic-800-normal.woff2') format('woff2');font-weight:800;font-display:swap;unicode-range:U+0400-052F}
+@font-face{font-family:'Manrope';src:url('./vendor/fonts/manrope-latin-700-normal.woff2') format('woff2');font-weight:700;font-display:swap;unicode-range:U+0000-03FF,U+2000-206F}
+@font-face{font-family:'Manrope';src:url('./vendor/fonts/manrope-latin-800-normal.woff2') format('woff2');font-weight:800;font-display:swap;unicode-range:U+0000-03FF,U+2000-206F}
 
 :root {
   --lime: #c8f169;
@@ -76,7 +80,7 @@ canvas {
   place-items: center;
   background: var(--lime);
   color: #18221a;
-  font: 900 20px 'Barlow Condensed';
+  font: 900 20px 'Barlow Condensed',Manrope,sans-serif;
   transform: skew(-8deg);
 }
 
@@ -124,7 +128,7 @@ canvas {
 
 .car-name {
   margin-top: 5px;
-  font: 800 28px 'Barlow Condensed';
+  font: 800 28px 'Barlow Condensed',Manrope,sans-serif;
 }
 
 .car-name span {
@@ -151,7 +155,7 @@ canvas {
 }
 
 .statline strong {
-  font: 700 25px 'Barlow Condensed';
+  font: 700 25px 'Barlow Condensed',Manrope,sans-serif;
 }
 
 .statline small {
@@ -185,7 +189,7 @@ canvas {
 }
 
 .statgrid b {
-  font: 700 15px 'Barlow Condensed';
+  font: 700 15px 'Barlow Condensed',Manrope,sans-serif;
 }
 
 .statgrid .good {
@@ -310,7 +314,7 @@ canvas {
   border: 1px solid #ffffff3b;
   background: #17242bc9;
   color: #fff;
-  font: 400 36px 'Barlow Condensed';
+  font: 400 36px 'Barlow Condensed',Manrope,sans-serif;
   backdrop-filter: blur(12px);
   touch-action: none;
 }
@@ -380,7 +384,7 @@ button:active {
 }
 
 .start-logo {
-  font: 900 44px 'Barlow Condensed';
+  font: 900 44px 'Barlow Condensed',Manrope,sans-serif;
   letter-spacing: -3px;
   margin-bottom: 10px;
   color: var(--lime);
@@ -391,7 +395,7 @@ button:active {
 }
 
 .start-card h1 {
-  font: 900 clamp(38px,10vw,54px)/.9 'Barlow Condensed';
+  font: 900 clamp(38px,10vw,54px)/.9 'Barlow Condensed',Manrope,sans-serif;
   letter-spacing: -1px;
   margin: 12px 0;
 }
@@ -499,7 +503,7 @@ button:active {
 
 .balance-menu b {
   color: var(--lime);
-  font: 800 20px 'Barlow Condensed';
+  font: 800 20px 'Barlow Condensed',Manrope,sans-serif;
 }
 
 .primary-btn {
@@ -905,7 +909,7 @@ button {
 /* The driving scene is designed for landscape; menu remains usable in portrait. */
 @media (orientation: portrait) {
   body.game-active::after {
-    content: "ПОВЕРНИТЕ IPHONE ГОРИЗОНТАЛЬНО";
+    content: "ПОВЕРНИТЕ УСТРОЙСТВО ГОРИЗОНТАЛЬНО";
     position: fixed;
     z-index: 9999;
     inset: 0;
@@ -984,7 +988,7 @@ button {
 .wheel-spoke.top { width:9px; height:38%; left:calc(50% - 4px); top:7%; }
 .wheel-spoke.left { width:38%; height:9px; left:8%; top:61%; transform:rotate(25deg); }
 .wheel-spoke.right { width:38%; height:9px; right:8%; top:61%; transform:rotate(-25deg); }
-.wheel-hub { position:absolute; z-index:2; left:50%; top:50%; transform:translate(-50%,-50%); width:34px; height:34px; display:grid; place-items:center; border-radius:50%; background:#151d22; color:var(--lime); border:2px solid #7e898d; font:900 15px 'Barlow Condensed'; }
+.wheel-hub { position:absolute; z-index:2; left:50%; top:50%; transform:translate(-50%,-50%); width:34px; height:34px; display:grid; place-items:center; border-radius:50%; background:#151d22; color:var(--lime); border:2px solid #7e898d; font:900 15px 'Barlow Condensed',Manrope,sans-serif; }
 .gear-selector { display:flex; flex-direction:column; gap:5px; padding:6px; border:1px solid #ffffff35; border-radius:10px; background:#101a20d9; }
 .gear-selector button { width:31px; height:29px; border:1px solid #ffffff20; border-radius:6px; background:#26343b; color:#dce4e6; font:800 12px Manrope; }
 .gear-selector button.active { background:var(--lime); color:#17211a; border-color:var(--lime); }
@@ -1043,7 +1047,7 @@ button {
   background: radial-gradient(circle at 35% 30%, #3c484e, #10171b 72%);
   box-shadow: inset 0 0 0 2px #05090c, 0 2px 8px #000b;
   color: #d8e5e8;
-  font: 900 16px 'Barlow Condensed';
+  font: 900 16px 'Barlow Condensed',Manrope,sans-serif;
   letter-spacing: 1px;
 }
 #fullscreenBtn { display: none !important; }
@@ -1075,14 +1079,13 @@ button {
 .steering-wheel .wheel-spoke.top { width:9px;height:40%;left:calc(50% - 4px);top:5%; }
 .steering-wheel .wheel-spoke.left,.steering-wheel .wheel-spoke.right { width:40%;height:10px;top:61%; }
 .steering-wheel .wheel-hub { width:43px;height:43px;font-size:8px;letter-spacing:.4px; }
-.camera-switch { font-size:14px !important;font-weight:900; }
+.camera-switch { font-size:10px;font-weight:900; }
 
 
 /* CLASSIC TOUCH BUTTONS — no steering wheel UI */
 .steer { display:flex; align-items:center; gap:12px; pointer-events:auto; }
 #leftBtn, #rightBtn { width:64px; height:64px; border-radius:50%; font-size:42px; line-height:1; touch-action:none; user-select:none; }
 @media(max-height:500px) { #leftBtn, #rightBtn { width:54px; height:54px; } }
-.steering-wheel, .camera-switch { display:none !important; }
 
 
 /* WEATHER CONTROL */
@@ -1203,20 +1206,20 @@ button {
 .menu-sidebar-foot{display:flex;align-items:center;gap:8px;margin-top:auto;color:#80909a;font-size:7px;letter-spacing:1px}
 .menu-sidebar-foot i,.live-pill i{width:7px;height:7px;border-radius:50%;background:#b9e66b;box-shadow:0 0 12px #b9e66b}
 .menu-main{min-width:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
-.menu-hero{position:relative;min-height:245px;display:flex;align-items:flex-end;padding:28px 34px;background-image:linear-gradient(90deg,#071018e8,#07101855 65%,#07101830),url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1800&q=85');background-size:cover;background-position:center 48%;transition:background-image .35s}
+.menu-hero{position:relative;min-height:245px;display:flex;align-items:flex-end;padding:28px 34px;background-image:linear-gradient(90deg,#071018e8,#07101855 65%,#07101830),url('./city/avenue.webp');background-size:cover;background-position:center 48%;transition:background-image .35s}
 .hero-shade{position:absolute;inset:0;background:linear-gradient(0deg,#0c141c 0%,transparent 55%)}
 .hero-copy{position:relative;z-index:1;max-width:540px}
 .hero-copy .eyebrow{font-size:8px;letter-spacing:2px;color:var(--lime)}
-.hero-copy h1{font:900 clamp(38px,6vw,65px)/.86 'Barlow Condensed';letter-spacing:-1px;margin:12px 0}
+.hero-copy h1{font:900 clamp(38px,6vw,65px)/.86 'Barlow Condensed',Manrope,sans-serif;letter-spacing:-1px;margin:12px 0}
 .hero-copy h1 em{font-style:normal;color:var(--lime)}
 .hero-copy p{max-width:400px;color:#d1d9dd;font-size:11px}
-.hero-counter{position:absolute;z-index:2;right:30px;bottom:30px;font:800 17px 'Barlow Condensed';color:white}
+.hero-counter{position:absolute;z-index:2;right:30px;bottom:30px;font:800 17px 'Barlow Condensed',Manrope,sans-serif;color:white}
 .hero-counter span{font-size:10px;color:#aab8c0}
 .menu-content{display:none;padding:24px 32px 20px}
 .menu-content.active{display:block;animation:menuFade .25s ease}
 @keyframes menuFade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 .section-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}
-.section-heading h2{margin:0;font:800 25px 'Barlow Condensed';letter-spacing:.3px}
+.section-heading h2{margin:0;font:800 25px 'Barlow Condensed',Manrope,sans-serif;letter-spacing:.3px}
 .live-pill,.balance-chip{padding:8px 10px;border:1px solid #ffffff20;border-radius:30px;color:#aab8c0;font-size:8px;letter-spacing:1px;white-space:nowrap}
 .live-pill{display:flex;align-items:center;gap:7px}
 .live-pill i{width:6px;height:6px;background:#e4b75e;box-shadow:0 0 10px #e4b75e}
@@ -1243,7 +1246,7 @@ button {
 .boot-background{background-size:cover;background-position:center;transform:scale(1.04);transition:background-image .5s}
 .boot-overlay{background:linear-gradient(90deg,#060b11e8 0%,#07101888 55%,#07101844),linear-gradient(0deg,#060b11f5 0%,transparent 70%)}
 .boot-top{position:absolute;top:calc(env(safe-area-inset-top) + 24px);left:7%;right:7%;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.boot-top b{font:900 18px 'Barlow Condensed';letter-spacing:2px}
+.boot-top b{font:900 18px 'Barlow Condensed',Manrope,sans-serif;letter-spacing:2px}
 .boot-top em{font-style:normal;color:var(--lime)}
 .boot-top span{font-size:8px;letter-spacing:1.6px;color:#c4d0d5}
 .boot-bottom{position:absolute;left:7%;right:7%;bottom:calc(env(safe-area-inset-bottom) + 42px);max-width:640px}
@@ -1332,7 +1335,7 @@ button {
 .paint-row button{min-height:34px}
 
 .mini-map{padding:0;border:1px solid #ffffff35;cursor:pointer;display:block}#miniMapCanvas{width:100%;height:100%;display:block}.mini-map span{background:#101820c9;padding:4px 6px;border-radius:4px;left:5px;bottom:5px}
-.world-map-overlay{position:fixed;inset:0;z-index:80;background:#05090edb;backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;padding:clamp(8px,2vw,24px)}.world-map-overlay.open{display:flex}.world-map-window{width:min(980px,100%);height:min(94dvh,900px);background:#101a20;border:1px solid #ffffff28;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 80px #000b}.world-map-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#17242c}.world-map-header small{font-size:9px;letter-spacing:2px;color:var(--lime)}.world-map-header h2{margin:3px 0;font:900 25px 'Barlow Condensed';color:white}.world-map-header p{margin:0;color:#aab8bd;font-size:10px}.world-map-header button{width:40px;height:40px;border:1px solid #ffffff30;border-radius:9px;background:#ffffff10;color:white;font-size:20px}.world-map-canvas-wrap{flex:1;min-height:0;background:#263a31;overflow:hidden}#worldMapCanvas{width:100%;height:100%;display:block;object-fit:contain}.world-map-footer{display:flex;align-items:center;justify-content:space-around;gap:9px;flex-wrap:wrap;padding:10px 12px;color:#dce7e1;font-size:9px}.world-map-footer button{border:1px solid #c8f16970;border-radius:7px;background:#c8f16918;color:var(--lime);padding:9px 12px;font-weight:900;font-size:9px}@media(max-width:700px){.world-map-window{height:96dvh}.world-map-footer{font-size:8px}.world-map-header h2{font-size:21px}}
+.world-map-overlay{position:fixed;inset:0;z-index:80;background:#05090edb;backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;padding:clamp(8px,2vw,24px)}.world-map-overlay.open{display:flex}.world-map-window{width:min(980px,100%);height:min(94dvh,900px);background:#101a20;border:1px solid #ffffff28;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 80px #000b}.world-map-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#17242c}.world-map-header small{font-size:9px;letter-spacing:2px;color:var(--lime)}.world-map-header h2{margin:3px 0;font:900 25px 'Barlow Condensed',Manrope,sans-serif;color:white}.world-map-header p{margin:0;color:#aab8bd;font-size:10px}.world-map-header button{width:40px;height:40px;border:1px solid #ffffff30;border-radius:9px;background:#ffffff10;color:white;font-size:20px}.world-map-canvas-wrap{flex:1;min-height:0;background:#263a31;overflow:hidden}#worldMapCanvas{width:100%;height:100%;display:block;object-fit:contain}.world-map-footer{display:flex;align-items:center;justify-content:space-around;gap:9px;flex-wrap:wrap;padding:10px 12px;color:#dce7e1;font-size:9px}.world-map-footer button{border:1px solid #c8f16970;border-radius:7px;background:#c8f16918;color:var(--lime);padding:9px 12px;font-weight:900;font-size:9px}@media(max-width:700px){.world-map-window{height:96dvh}.world-map-footer{font-size:8px}.world-map-header h2{font-size:21px}}
 
 
 /* CLEAN MENU / NO MONEY, MAP OR CAR PREVIEW PANELS */
@@ -1346,7 +1349,7 @@ button {
 .world-map-window{width:min(980px,100%);height:min(94dvh,900px);background:#101a20;border:1px solid #ffffff28;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 80px #000b}
 .world-map-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#17242c}
 .world-map-header small{font-size:9px;letter-spacing:2px;color:var(--lime)}
-.world-map-header h2{margin:3px 0;font:900 25px 'Barlow Condensed';color:white}
+.world-map-header h2{margin:3px 0;font:900 25px 'Barlow Condensed',Manrope,sans-serif;color:white}
 .world-map-header p{margin:0;color:#aab8bd;font-size:10px}
 .world-map-header button{width:40px;height:40px;border:1px solid #ffffff30;border-radius:9px;background:#ffffff10;color:white;font-size:25px}
 .world-map-canvas-wrap{flex:1;min-height:0;background:#263a31;overflow:hidden}
@@ -1392,3 +1395,141 @@ body.on-foot .exit-car-btn{bottom:calc(env(safe-area-inset-bottom) + 18px)}
 .steer #leftBtn,.steer #rightBtn{display:none!important;}
 @media(max-height:500px){#steeringWheel.steering-wheel{width:104px!important;height:104px!important;border-width:9px!important;}}
 @media(max-width:700px){.controls{gap:10px}.steer{min-width:0}#steeringWheel.steering-wheel{width:clamp(100px,16vh,126px)!important;height:clamp(100px,16vh,126px)!important}}
+
+/* Компактные приборы оставляют свободным обзор на перекрёстках. */
+body:not(.game-active) :is(.topbar,.left-panel,.right-stack,.mini-map,.bottom-left,.controls),
+.start-screen[hidden] {display:none!important}
+button{cursor:pointer}
+.toast{display:none;opacity:1;z-index:55;top:auto;bottom:12%;font:700 11px Manrope,sans-serif;text-align:center;max-width:44%;line-height:1.45}
+.topbar{left:50%;right:auto;transform:translateX(-50%);height:42px;padding:5px 7px 5px 12px;gap:20px;border-radius:10px;white-space:nowrap;max-width:95vw}
+.brand{font-size:10px;letter-spacing:1.4px;gap:8px}
+.brand-mark{width:22px;height:23px;font-size:16px}
+.network{font-size:9px;gap:7px}
+.network i{background:var(--lime);box-shadow:0 0 8px #c8f169aa}
+.players{display:none}
+#backBtn{font:800 9px Manrope,sans-serif;letter-spacing:1px;background:#fff1;border:1px solid #ffffff24;color:white;border-radius:6px;margin-left:4px;padding:8px 11px}
+.left-panel{top:max(15px,env(safe-area-inset-top));left:max(15px,env(safe-area-inset-left));width:168px;transform:none;padding:14px}
+.left-panel .eyebrow,.left-panel .car-sub{display:none}
+.car-name{font:800 17px 'Barlow Condensed',Manrope,sans-serif;color:#e0eadf;line-height:1;margin:0 0 10px}
+.statline{align-items:center}
+.statline strong{font-size:26px}
+.statline small{font-size:8px}
+.statgrid{gap:0;justify-content:space-between}
+.statgrid small,.statline>span{font-size:7px}
+.statgrid div:last-child{text-align:right}
+.meter{margin:3px 0 9px}
+.bottom-left{left:50%;transform:translateX(-50%);bottom:12px}
+.mini-map{top:max(15px,env(safe-area-inset-top));right:max(15px,env(safe-area-inset-right));width:152px;height:152px}
+.right-stack{top:max(15px,env(safe-area-inset-top));right:calc(162px + max(15px,env(safe-area-inset-right)));transform:none;align-items:end;gap:8px}
+#cameraBtn{width:58px;min-width:0;font:800 8px Manrope,sans-serif;padding:0 2px}
+.icon-btn{height:42px;width:42px}
+#cameraBtn,#lightsBtn,#weatherBtn{touch-action:manipulation}
+.exit-car-btn{bottom:calc(env(safe-area-inset-bottom) + 113px)}
+body.on-foot #cameraBtn{display:none}
+.menu-main{min-height:0}
+.menu-shell{height:min(810px,100dvh)}
+.hero-copy h1{font:800 clamp(30px,3.8vw,54px)/1.07 Manrope,sans-serif;letter-spacing:-2px}
+.boot-bottom h2{font-family:Manrope,sans-serif;font-size:clamp(30px,4.2vw,56px);line-height:1.1}
+.section-heading h2{font:800 21px Manrope,sans-serif}
+.menu-hero{min-height:clamp(145px,26vh,260px);background-position:50% 61%}
+.hero-copy p{margin-bottom:0}
+.menu-content .choice{min-height:82px}
+#mapChoices .choice{align-items:flex-start;justify-content:flex-end;position:relative;overflow:hidden;padding:12px;background-size:cover;background-position:center}
+#mapChoices .choice.selected{outline:1px solid var(--lime);outline-offset:-2px}
+#mapChoices [data-map="moscow"]{background-image:linear-gradient(0deg,#08131dee,#08131d22),url('./city/avenue.webp')}
+#mapChoices [data-map="grozny"]{background-image:linear-gradient(0deg,#08131dee,#08131d22),url('./city/grozny.webp')}
+#mapChoices [data-map="dubai"]{background-image:linear-gradient(0deg,#08131dee,#08131d22),url('./city/marina.webp')}
+#mapChoices small{color:#d5dce3}
+#mapChoices b{font-size:12px;letter-spacing:1px}
+#mapChoices .choice-icon{display:none}
+#mapChoices .selected::before{content:"✓";position:absolute;right:8px;top:8px;width:20px;height:20px;border-radius:50%;background:var(--lime);color:#18221a;display:grid;place-items:center;font:800 13px sans-serif}
+.menu-content .mode-choice b{font-size:11px}
+.mode-choice small,.menu-note,.asset-status{font-size:10px}
+.menu-tab{font-size:11px}
+#playerName{width:100%;height:45px;padding:8px 12px;border:1px solid #ffffff35;border-radius:8px;color:white;background:#ffffff0d;touch-action:manipulation}
+@media (max-height:730px) and (min-width:701px) {
+ .menu-hero{min-height:120px;padding:18px 26px}
+ .hero-copy h1{font-size:32px;margin:7px 0}
+ .hero-copy p{display:none}
+ .section-heading{margin-bottom:10px}
+ .menu-content .menu-section{margin-top:14px}
+ .menu-content .mode-choice{min-height:53px}
+ .menu-title{font-size:9px;margin-bottom:4px}
+ .menu-content .primary-btn{height:48px;margin-top:12px}
+ .menu-content .choice{min-height:72px}
+}
+@media (max-height:520px) and (orientation:landscape) {
+ .menu-shell{grid-template-columns:157px minmax(0,1fr)}
+ .menu-sidebar{padding:18px 12px}
+ .menu-nav{margin-top:14px;gap:4px}
+ .menu-tab{font-size:9px;padding:11px 5px}
+ .menu-hero{display:none}
+ .menu-content{padding:14px 18px}
+ .section-heading{margin-bottom:8px}
+ .section-heading h2{font-size:16px}
+ .menu-content .mode-choice{min-height:43px;padding:7px 8px;gap:2px}
+ .mode-choice small{font-size:8px}
+ .menu-content .mode-choice b{font-size:9px}
+ .section-heading .menu-title,.menu-footer{display:none}
+ .menu-content .menu-section{margin-top:12px}
+ #mapChoices .choice{min-height:66px;padding:8px;gap:2px}
+ #mapChoices .choice b{font-size:10px}
+ .menu-content .primary-btn{height:42px;font-size:11px;margin-top:8px}
+ .topbar{height:34px;top:7px;padding:3px 5px 3px 9px;gap:10px}
+ .brand{font-size:8px;letter-spacing:.8px}
+ .network{font-size:8px}
+ .brand-mark{height:20px;width:19px}
+ #backBtn{font-size:8px;padding:6px}
+ .left-panel{top:9px;width:134px;padding:10px;left:max(10px,env(safe-area-inset-left))}
+ .left-panel .car-name{font-size:14px;margin-bottom:5px}
+ .statgrid small,.statline>span{font-size:6px;letter-spacing:.6px}
+ .statline strong{font-size:22px}
+ .meter{margin:3px 0 6px}
+ .mini-map{top:9px;width:114px;height:114px;right:max(10px,env(safe-area-inset-right))}
+ .right-stack{top:9px;right:calc(120px + max(10px,env(safe-area-inset-right)));gap:5px}
+ .icon-btn{min-height:0;height:34px;width:34px;font-size:15px}
+ #cameraBtn{width:48px;font-size:7px}
+ .exit-car-btn{bottom:calc(max(9px,env(safe-area-inset-bottom)) + 80px);font-size:8px;padding:9px}
+ .pedals{gap:8px}
+ #gasBtn,#brakeBtn{width:65px;height:65px}
+ .pedal{height:64px}
+ .bottom-left{display:none}
+ .toast{font-size:9px;bottom:7%;max-width:32%}
+}
+@media(max-width:700px) {
+ .menu-hero{padding:15px;min-height:144px}
+ .menu-tab{font-size:8px}
+ .hero-copy h1{font-size:28px}
+ .live-pill{display:none}
+ .menu-content .mode-choice b{font-size:9px}
+ .mode-choice small{font-size:8px}
+ .section-heading h2{font-size:18px}
+ #mapChoices .choice{padding:8px}
+ #mapChoices .choice b{font-size:10px}
+ .network i,.topbar .brand{display:none}
+ .mini-map{width:92px;height:92px}
+ .right-stack{right:calc(98px + max(10px,env(safe-area-inset-right)))}
+ .left-panel{width:114px;padding:6px}
+}
+
+/* Миниатюры сняты с тех же 3D-моделей, что стоят на дороге. */
+#carChoices .choice{padding:6px 3px 9px;gap:3px;position:relative;overflow:hidden}
+#carChoices .choice-icon{width:min(86%,158px);aspect-ratio:2;display:block;background:url('./city/garage.webp') no-repeat 0 0 / 300% 300%;filter:drop-shadow(0 5px 3px #060c13b3)}
+#carChoices [data-car=niva] .choice-icon{background-position:50% 0}
+#carChoices [data-car=granta] .choice-icon{background-position:100% 0}
+#carChoices [data-car=camry80] .choice-icon{background-position:0 50%}
+#carChoices [data-car=blackSedan] .choice-icon{background-position:50% 50%}
+#carChoices [data-car=silverSedan] .choice-icon{background-position:100% 50%}
+#carChoices [data-car=familySedan] .choice-icon{background-position:0 100%}
+#carChoices [data-car=sport] .choice-icon{background-position:50% 100%}
+#carChoices [data-car=taxi] .choice-icon{background-position:100% 100%}
+#carChoices .choice.selected small{color:var(--lime)}
+#carChoices .choice.selected::after{content:"✓";position:absolute;top:5px;right:6px;font:800 13px Manrope;color:var(--lime)}
+@media (orientation:landscape) and (max-height:520px){
+  #carChoices .choice-icon{width:min(90%,105px)}
+  #carChoices .choice{min-height:75px;padding:1px 1px 6px;gap:1px}
+  #carChoices .choice b{font-size:9px}
+  #carChoices .choice small{font-size:7px}
+  #carChoices{gap:5px}
+}
+#playBtn:disabled{opacity:.75}

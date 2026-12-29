@@ -5,7 +5,13 @@ const crypto = require("crypto");
 
 const PORT = process.env.PORT || 3000;
 const app = express();
-app.use(express.static("public"));
+const path = require("path");
+// Раздаём основной клиент, не открывая исходники сервера и node_modules.
+for(const dir of ["city","vendor"]) app.use("/"+dir,express.static(path.join(__dirname,dir)));
+for(const file of ["index.html","style.css","game.js","priora-city.glb","priora-v3.glb"]) {
+  app.get("/"+file,(_req,res)=>res.sendFile(path.join(__dirname,file)));
+}
+app.get("/",(_req,res)=>res.sendFile(path.join(__dirname,"index.html")));
 app.get("/health", (_req, res) => res.json({ ok: true, players: clients.size }));
 
 const server = http.createServer(app);
