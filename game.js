@@ -231,6 +231,14 @@ function addDistrictBuilding(x, z, w, d, h, color) {
   const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.38, d + 0.8), trim);
   roof.position.y = h + 0.19;
   building.add(roof);
+  if(h<=23){
+    const pitchedRoof=new THREE.Mesh(new THREE.ConeGeometry(1,1,4),new THREE.MeshStandardMaterial({color:0x555b5d,roughness:.9}));
+    pitchedRoof.scale.set(w*.72,4.2,d*.72);
+    pitchedRoof.rotation.y=Math.PI/4;
+    pitchedRoof.position.set(0,h+2.25,0);
+    pitchedRoof.castShadow=true;
+    building.add(pitchedRoof);
+  }
   const parapet = new THREE.MeshStandardMaterial({ color: 0x9b9b94, roughness: 0.9 });
   const parapetH = 0.8;
   for (const sx of [-1, 1]) {
@@ -1376,8 +1384,9 @@ resize();
 
 // КАРТА ИГРОВОГО МИРА: интерактивная схема дорог, районов, магазинов и текущей позиции.
 const mapOverlay=document.getElementById("worldMapOverlay"),worldCanvas=document.getElementById("worldMapCanvas"),worldCtx=worldCanvas?.getContext("2d"),miniCtx=document.getElementById("miniMapCanvas")?.getContext("2d");
-function drawLiveMap(ctx,size,zoom=1){
- if(!ctx)return;const ext=1150,s=size/(ext*2)*zoom,px=x=>size/2+x*s,py=z=>size/2+z*s;
+let mapZoom=1,mapCenter={x:0,z:0};
+function drawLiveMap(ctx,size,zoom=1,follow=false){
+ if(!ctx)return;const ext=1150,s=size/(ext*2)*zoom,cx=follow?activeCar.position.x:mapCenter.x,cz=follow?activeCar.position.z:mapCenter.z,px=x=>size/2+(x-cx)*s,py=z=>size/2+(z-cz)*s;
  ctx.clearRect(0,0,size,size);ctx.fillStyle="#476247";ctx.fillRect(0,0,size,size);
  ctx.fillStyle="#5d8052";for(const p of [{x:-35,z:-120},{x:35,z:-120},{x:-35,z:120},{x:35,z:120},{x:-520,z:-260},{x:520,z:260}])ctx.fillRect(px(p.x-14),py(p.z-14),28*s,28*s);
  ctx.strokeStyle="#b9b8a8";ctx.lineCap="round";ctx.lineWidth=Math.max(2,12*s);
@@ -1389,10 +1398,12 @@ function drawLiveMap(ctx,size,zoom=1){
  for(const p of shopPoints||[]){ctx.fillStyle=p.kind==="fuel"?"#df9b45":p.kind==="dealer"?"#7cb6d2":"#d5e0a1";const q=Math.max(4,6*s);ctx.fillRect(px(p.x)-q/2,py(p.z)-q/2,q,q);}
  const x=activeCar.position.x,z=activeCar.position.z;ctx.save();ctx.translate(px(x),py(z));ctx.rotate(-heading);ctx.fillStyle="#c8f169";ctx.strokeStyle="#152016";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-12*s);ctx.lineTo(8*s,9*s);ctx.lineTo(0,5*s);ctx.lineTo(-8*s,9*s);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }
-function refreshMaps(){drawLiveMap(miniCtx,300,.32);if(mapOverlay?.classList.contains("open")){drawLiveMap(worldCtx,1100,1);const c=document.getElementById("worldMapCoords");if(c)c.textContent="ВАША ПОЗИЦИЯ: "+Math.round(activeCar.position.x)+" / "+Math.round(activeCar.position.z)+" М";}}
+function refreshMaps(){drawLiveMap(miniCtx,300,1.35,true);if(mapOverlay?.classList.contains("open")){drawLiveMap(worldCtx,1100,mapZoom);const c=document.getElementById("worldMapCoords");if(c)c.textContent="ВАША ПОЗИЦИЯ: "+Math.round(activeCar.position.x)+" / "+Math.round(activeCar.position.z)+" М";}}
 document.getElementById("openWorldMap")?.addEventListener("click",()=>{mapOverlay.classList.add("open");mapOverlay.setAttribute("aria-hidden","false");refreshMaps();});
 document.getElementById("closeWorldMap")?.addEventListener("click",()=>{mapOverlay.classList.remove("open");mapOverlay.setAttribute("aria-hidden","true");});
-document.getElementById("centerWorldMap")?.addEventListener("click",refreshMaps);
+document.getElementById("centerWorldMap")?.addEventListener("click",()=>{mapCenter={x:activeCar.position.x,z:activeCar.position.z};mapZoom=2.2;refreshMaps();});
+document.getElementById("zoomInMap")?.addEventListener("click",()=>{mapZoom=Math.min(4,mapZoom*1.35);refreshMaps();});
+document.getElementById("zoomOutMap")?.addEventListener("click",()=>{mapZoom=Math.max(.65,mapZoom/1.35);refreshMaps();});
 mapOverlay?.addEventListener("click",e=>{if(e.target===mapOverlay)mapOverlay.classList.remove("open");});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")mapOverlay?.classList.remove("open");});
 
