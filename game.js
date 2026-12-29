@@ -106,6 +106,7 @@ if (soundToggle) soundToggle.addEventListener("click", () => {
 const clock = new THREE.Clock();
 const colliders = [];
 const traffic = [];
+const cityBuildingGroups = [];
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
 const loader = new GLTFLoader();
@@ -331,6 +332,7 @@ function addDistrictBuilding(x, z, w, d, h, color) {
 
   building.position.set(x, 0, z);
   scene.add(building);
+  cityBuildingGroups.push({ group: building, x, z, w, d, h });
   addCollider(x, z, w / 2 + 1.2, d / 2 + 1.2);
 }
 
@@ -773,82 +775,90 @@ function addAssetCopies(source, positions, targetHeight, kind) {
   }
 }
 async function loadRealisticCityAssets() {
+  // Готовые текстурированные GLB-модели Mint. Все перечисленные модели опубликованы под CC0.
+  // Ссылки ведут на прямые GLB-загрузки; если внешний сервер недоступен, исходный город останется видимым.
   const sources = {
-    apartment: "https://mint.gg/free-3d-models/download/apartment-tower-block.glb",
-    house: "https://mint.gg/free-3d-models/download/10-marla-house.glb",
-    building: "https://mint.gg/free-3d-models/download/modern-apartment-building.glb",
-    car: "https://mint.gg/free-3d-models/download/black-sedan-car.glb",
-    person: "https://mint.gg/free-3d-models/download/realistic-human.glb"
+    apartmentA: "https://mint.gg/free-3d-models/download/apartment-tower-block.glb",
+    apartmentB: "https://mint.gg/free-3d-models/download/modern-apartment-building.glb",
+    shop: "https://mint.gg/free-3d-models/download/convenience-store-building.glb",
+    carBlack: "https://mint.gg/free-3d-models/download/black-sedan-car.glb",
+    carSilver: "https://mint.gg/free-3d-models/download/silver-sedan-car.glb",
+    carClassic: "https://mint.gg/free-3d-models/download/1990s-family-sedan.glb"
   };
-  const results = await Promise.allSettled(Object.entries(sources).map(async ([key, url]) => [key, await loadGLB(url)]));
+
+  const results = await Promise.allSettled(
+    Object.entries(sources).map(async ([key, url]) => [key, await loadGLB(url)])
+  );
   const assets = {};
   for (const result of results) {
     if (result.status === "fulfilled") assets[result.value[0]] = result.value[1];
-    else console.warn("Не удалось загрузить один из внешних GLB-ассетов:", result.reason);
+    else console.warn("Не удалось загрузить внешний GLB:", result.reason);
   }
-  const loadedCount = Object.keys(assets).length;
-  const status = document.getElementById("assetStatus");
-  if (status) status.textContent = "3D-АССЕТЫ: " + loadedCount + "/5";
-  showToast(loadedCount === 5 ? "ГОРОДСКИЕ 3D-МОДЕЛИ ЗАГРУЖЕНЫ" : "ЗАГРУЖЕНО 3D-МОДЕЛЕЙ: " + loadedCount + "/5");
 
-  // Новые жилые кварталы: отдельные дома и многоэтажные советские/современные блоки.
-  const apartments = [];
-  const houses = [];
-  const shops = [];
-  for (const side of [-1, 1]) {
-    for (const z of [-330, -220, -110, 0, 110, 220, 330]) {
-      apartments.push({ x: side * 49, z, halfX: 8, halfZ: 7 });
-      houses.push({ x: side * 31, z: z + 48, rotation: side < 0 ? Math.PI : 0, halfX: 7, halfZ: 7 });
-      if (z % 220 === 0) shops.push({ x: side * 68, z: z + 15, halfX: 9, halfZ: 8 });
+  const buildingModels = [assets.apartmentA, assets.apartmentB, assets.shop].filter(Boolean);
+  const carModels = [assets.carBlack, assets.carSilver, assets.carClassic].filter(Boolean);
+  const status = document.getElementById("assetStatus");
+  if (status) {
+    status.textContent = "GLB: " + buildingModels.length + "/3 ЗДАНИЯ · " + carModels.length + "/3 АВТО";
+  }
+
+  // Заменяем процедурные коробки зданий готовыми моделями. Старые коллайдеры сохраняются,
+  // поэтому столкновения с домами продолжают работать.
+  if (buildingModels.length) {
+    for (let i = 0; i < cityBuildingGroups.length; i++) {
+      const item = cityBuildingGroups[i];
+      item.group.visible = false;
+      const source = item.h <= 20 && assets.shop
+        ? assets.shop
+        : buildingModels[i % buildingModels.length];
+      const targetHeight = item.h <= 20 && source === assets.shop
+        ? Math.max(10, Math.min(18, item.h))
+        : Math.max(18, Math.min(46, item.h));
+      const model = prepareCityModel(source, targetHeight, "y");
+      model.position.set(item.x, model.position.y, item.z);
+      model.rotation.y = (i % 2) * Math.PI;
+      scene.add(model);
     }
   }
-  if (assets.apartment) addAssetCopies(assets.apartment, apartments, 32, "building");
-  if (assets.house) addAssetCopies(assets.house, houses, 12, "building");
-  if (assets.building) addAssetCopies(assets.building, shops, 20, "building");
 
-  // Реальные автомобили в потоке NPC: заменяем процедурные заглушки готовой GLB-моделью.
-  if (assets.car) {
-    const carBounds = new THREE.Box3().setFromObject(assets.car);
-    const carSize = carBounds.getSize(new THREE.Vector3());
-    const carScale = 4.8 / Math.max(carSize.z, carSize.x);
-    for (const trafficCar of traffic) {
-      const replacement = assets.car.clone(true);
-      replacement.scale.setScalar(carScale);
-      replacement.updateMatrixWorld(true);
-      const replacementBounds = new THREE.Box3().setFromObject(replacement);
-      replacement.position.copy(trafficCar.mesh.position);
-      replacement.position.y = -replacementBounds.min.y;
+  // Весь поток NPC получает разные готовые автомобили с PBR-материалами и текстурами.
+  if (carModels.length) {
+    for (let i = 0; i < traffic.length; i++) {
+      const trafficCar = traffic[i];
+      const replacement = prepareCityModel(carModels[i % carModels.length], 4.8, "length");
+      replacement.position.set(
+        trafficCar.mesh.position.x,
+        replacement.position.y,
+        trafficCar.mesh.position.z
+      );
       replacement.rotation.copy(trafficCar.mesh.rotation);
-      replacement.traverse((node) => {
-        if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
-      });
       scene.remove(trafficCar.mesh);
       scene.add(replacement);
       trafficCar.mesh = replacement;
     }
 
-    // Припаркованные автомобили возле жилых домов.
-    const parked = [];
+    // Дополнительные припаркованные машины — чередуем модели и цвета.
     for (const side of [-1, 1]) {
-      for (const z of [-270, -160, -50, 60, 170, 280]) {
-        parked.push({ x: side * 13.5, z, rotation: side < 0 ? Math.PI / 2 : -Math.PI / 2 });
+      for (let z = -270, index = 0; z <= 280; z += 110, index++) {
+        const source = carModels[(index + (side > 0 ? 1 : 0)) % carModels.length];
+        const parkedCar = prepareCityModel(source, 4.8, "length");
+        parkedCar.position.set(side * 13.5, parkedCar.position.y, z);
+        parkedCar.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+        scene.add(parkedCar);
+        colliders.push({ x: side * 13.5, z, halfX: 2.7, halfZ: 1.35 });
       }
     }
-    addAssetCopies(assets.car, parked, 4.8, "parked-car");
   }
 
-  // Пешеходы на тротуарах. Модель статичная, без цикла ходьбы.
-  if (assets.person) {
-    person.visible = false;
-    const pedestrians = [];
-    for (const side of [-1, 1]) {
-      for (const z of [-290, -170, -50, 70, 190, 310]) {
-        pedestrians.push({ x: side * 19, z, rotation: side < 0 ? Math.PI / 2 : -Math.PI / 2 });
-      }
-    }
-    addAssetCopies(assets.person, pedestrians, 1.85, "pedestrian");
-  }
-  console.info("Загрузка городских GLB завершена:", Object.keys(assets));
+  const loaded = buildingModels.length + carModels.length;
+  showToast(loaded === 6
+    ? "ГОТОВЫЕ GLB: ЗДАНИЯ И АВТОМОБИЛИ ЗАГРУЖЕНЫ"
+    : "GLB ЗАГРУЖЕНО: " + loaded + "/6");
+  console.info("Готовые GLB модели загружены:", {
+    buildings: buildingModels.length,
+    cars: carModels.length,
+    replacedBuildings: buildingModels.length ? cityBuildingGroups.length : 0
+  });
 }
 loadRealisticCityAssets().catch((error) => console.warn("GLB city assets:", error));
 
