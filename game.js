@@ -740,9 +740,9 @@ async function loadRealisticCityAssets() {
   const sources = {
     apartment: "https://mint.gg/free-3d-models/download/apartment-tower-block.glb",
     house: "https://mint.gg/free-3d-models/download/10-marla-house.glb",
-    building: "https://mint.gg/free-3d-models/download/realistic-city-building.glb",
-    car: "https://mint.gg/free-3d-models/download/black-car.glb",
-    person: "https://mint.gg/free-3d-models/download/realistic-person.glb"
+    building: "https://mint.gg/free-3d-models/download/modern-apartment-building.glb",
+    car: "https://mint.gg/free-3d-models/download/black-sedan-car.glb",
+    person: "https://mint.gg/free-3d-models/download/realistic-human.glb"
   };
   const results = await Promise.allSettled(Object.entries(sources).map(async ([key, url]) => [key, await loadGLB(url)]));
   const assets = {};
