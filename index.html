@@ -39,7 +39,6 @@
   </section>
 
   <div class="right-stack">
-    <button class="mini-map glass" id="openWorldMap" aria-label="Открыть карту города"><canvas id="miniMapCanvas" width="300" height="300"></canvas><span id="mapName">МОСКВА · КАРТА</span></button>
     <button class="icon-btn glass" id="weatherBtn" aria-label="Сменить погоду">☀</button>
     <button class="icon-btn glass" id="lightsBtn">☼</button>
     <button class="icon-btn glass camera-switch" id="cameraBtn" aria-label="Сменить камеру">КАМЕРА</button>
@@ -70,6 +69,13 @@
     </div>
   </div>
 
+  <button id="exitCarBtn" class="exit-car-btn" type="button">ВЫЙТИ ИЗ АВТО</button>
+  <div id="walkControls" class="walk-controls" aria-label="Управление персонажем">
+    <button id="walkForwardBtn" aria-label="Вперёд">▲</button>
+    <button id="walkLeftBtn" aria-label="Налево">◀</button>
+    <button id="walkBackBtn" aria-label="Назад">▼</button>
+    <button id="walkRightBtn" aria-label="Направо">▶</button>
+  </div>
   <div class="start-screen" id="startScreen">
     <div class="menu-shell">
       <aside class="menu-sidebar">
@@ -115,8 +121,7 @@
         </section>
 
         <section class="menu-content" data-menu-panel="garage">
-          <div class="section-heading"><div><div class="menu-title">ТВОЯ КОЛЛЕКЦИЯ</div><h2>Гараж и автосалон</h2></div><div class="balance-chip" id="menuMoney">$10 000</div></div>
-          <div class="garage-feature"><div class="garage-car-art">🚘</div><div><b>ТВОЙ АВТОМОБИЛЬ</b><small>Выбирай доступные машины и сохраняй прогресс.</small></div></div>
+          <div class="section-heading"><div><div class="menu-title">ТВОЯ КОЛЛЕКЦИЯ</div><h2>Гараж и автосалон</h2></div></div>
           <div class="menu-section"><div class="menu-title">АВТОМОБИЛИ</div>
             <div class="choice-grid" id="carChoices">
               <button class="choice selected" data-car="priora"><span class="choice-icon">🚗</span><b>LADA PRIORA</b><small>БЕСПЛАТНО</small></button>
@@ -162,7 +167,6 @@
           <div class="section-heading"><div><div class="menu-title">ВОДИТЕЛЬ</div><h2>Твой профиль</h2></div></div>
           <label class="name-label" for="playerName">ИМЯ ВОДИТЕЛЯ</label>
           <input id="playerName" maxlength="18" value="Driver">
-          <div class="profile-stat"><span>БАЛАНС</span><b id="profileMoney">$10 000</b></div>
           <div class="profile-stat"><span>СОХРАНЕНИЕ</span><b>НА ЭТОМ УСТРОЙСТВЕ</b></div>
         </section>
         <footer class="menu-footer"><span>DRIVE CITY ONLINE</span><span>BUILD 0.9 • MOBILE</span></footer>
@@ -176,7 +180,6 @@
     <div class="boot-bottom"><div class="boot-kicker">ЗАГРУЗКА ГОРОДА</div><h2 id="bootTitle">ГОТОВЬСЯ К ПОЕЗДКЕ</h2><div class="boot-progress"><i id="bootProgress"></i></div><div class="boot-progress-row"><span id="bootStatus">ПОДГОТОВКА МИРА…</span><b id="bootPercent">0%</b></div><div class="boot-dots"><i></i><i></i><i></i></div></div>
   </div>
 
-<div class="world-map-overlay" id="worldMapOverlay" aria-hidden="true"><section class="world-map-window"><header class="world-map-header"><div><small>DRIVE CITY ONLINE</small><h2>КАРТА ГОРОДА</h2><p id="worldMapCoords">ВАША ПОЗИЦИЯ: 0 / 0</p></div><button id="closeWorldMap">✕</button></header><div class="world-map-canvas-wrap"><canvas id="worldMapCanvas" width="1100" height="1100"></canvas></div><footer class="world-map-footer"><span>● ВАША МАШИНА</span><span>■ МАГАЗИНЫ</span><span>▲ АЗС</span><span>◆ АВТОСАЛОН</span><button id="zoomOutMap">−</button><button id="zoomInMap">+</button><button id="centerWorldMap">МОЯ ПОЗИЦИЯ</button></footer></section></div>
   <div class="toast" id="toast"></div>
 
   <script type="importmap">
