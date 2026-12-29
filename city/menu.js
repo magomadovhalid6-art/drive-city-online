@@ -1,3 +1,4 @@
+import {choices} from './avatar.js';
 import {catalog,kits,install,performanceFor,trade} from './profile.js';
 export const $=id=>document.getElementById(id);
 export const fmt=n=>n.toLocaleString("ru-RU")+' ₵';
@@ -22,7 +23,7 @@ export async function copy(value,notify){
   try{await navigator.clipboard.writeText(value);notify('Скопировано')}
   catch{window.prompt('Скопируй код',value)}
 }
-export function createMenu({p,save,showToast,preview,studio,network,selectMode,refreshRoute}){
+export function createMenu({p,avatar,save,showToast,preview,studio,network,selectMode,refreshRoute}){
   let page='home',id=p.selected,category=0;
   document.querySelectorAll('[data-icon]').forEach(n=>{
     n.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[n.dataset.icon]+'"/></svg>';
@@ -46,7 +47,7 @@ export function createMenu({p,save,showToast,preview,studio,network,selectMode,r
     const t=p.tunes[id],area=$('parts'),bar=$('categories');
     const before=area.parentNode.scrollTop;
     area.replaceChildren();bar.replaceChildren();
-    ['Мотор','Винилы','Кузов'].forEach((label,i)=>button(bar,label,()=>{category=i;parts();area.parentNode.scrollTop=0},category===i));
+    ['Мотор','Винилы','Кузов','Выхлоп'].forEach((label,i)=>button(bar,label,()=>{category=i;parts();area.parentNode.scrollTop=0},category===i));
     function set(key,value){t[key]=value;save();parts();specs()}
     function options(key,title,items){
       el('h3',area,title);
@@ -62,8 +63,9 @@ export function createMenu({p,save,showToast,preview,studio,network,selectMode,r
       }
       button(row,'Сброс',()=>set(key,key==='ink'?0xffffff:catalog[id].paint??null));
     }
-    if(!category){
-      for(const [key,title] of Object.entries({engine:'Двигатель',turbo:'Наддув',brakes:'Тормоза',grip:'Шины'})){
+    if(!category||category===3){
+      for(const [key,title] of Object.entries(category===3?{exhaust:'Система выпуска'}:
+        {engine:'Двигатель',ecu:'Прошивка ЭБУ',intake:'Впуск',turbo:'Наддув',brakes:'Тормоза',grip:'Шины',springs:'Жёсткость подвески'})){
         el('h3',area,title);
         kits[key].forEach((part,i)=>{
           const b=button(area,part.name,()=>{
@@ -74,10 +76,23 @@ export function createMenu({p,save,showToast,preview,studio,network,selectMode,r
           el('small',b,t[key]===i?'Установлено':!part.cost||t.parts.includes(key+i)?'Выбрать':fmt(part.cost));
         });
       }
+      if(category===3){
+        options('tips','Насадки',[['steel','Сталь'],['carbon','Карбон'],['titanium','Титан']]);
+        el('p',area,'Спорт даёт +2,5% к базовой мощности, Трек даёт +5%. Звук меняется во время езды.');
+      }
     }else if(category===1){
       options('vinyl','Рисунок',[[0,'Без винила'],[1,'Две полосы'],[2,'Диагональ'],[3,'Волна'],[4,'Клетка']]);
       palette('ink','Цвет винила');
     }else{
+      el('h3',area,'Аэродинамический обвес');
+      kits.body.forEach((part,i)=>{
+        const b=button(area,part.name,()=>{
+          if(!install(p,'body',i))return showToast('Не хватает денег');
+          save();sync();parts();specs();
+        },t.body===i);
+        b.classList.add('option');
+        el('small',b,t.body===i?'Установлено':!i||t.parts.includes('body'+i)?'Выбрать':fmt(part.cost));
+      });
       palette('paint','Цвет кузова');
       options('rims','Диски',[['sport','Серебро'],['dark','Чёрные']]);
       options('ride','Подвеска',[['stock','Стандарт'],['low','Заниженная']]);
@@ -118,6 +133,8 @@ export function createMenu({p,save,showToast,preview,studio,network,selectMode,r
       if(!owned&&page==='garage')continue;
       const b=button(shelf,c.name,()=>{id=code;deal();specs()});
       b.dataset.car=code;
+      const color=p.tunes[code].paint??({sport:0xc12832,taxi:0xffbe28,blackSedan:0x30343b,familySedan:0x196457}[code]||0xb8c4ce);
+      b.style.setProperty('--paint','#'+color.toString(16).padStart(6,'0'));
       el('small',b,!owned?fmt(c.price):p.selected===code?'За рулём':'В гараже');
     }
     deal();
@@ -144,20 +161,53 @@ export function createMenu({p,save,showToast,preview,studio,network,selectMode,r
   }
   $('friendForm').onsubmit=e=>{e.preventDefault();addFriend($('friendId').value,$('alias').value);e.target.reset()};
   $('copyId').textContent='ID '+p.id;$('copyId').onclick=()=>copy(p.id,showToast);
-  $('playerName').value=p.driver;
-  $('playerName').oninput=e=>{p.driver=e.target.value.trim()||'Driver';save();sync()};
+  for(const field of [$('playerName'),$('driverName')]){
+    field.value=p.driver;
+    field.oninput=e=>{
+      p.driver=e.target.value.trim()||'Driver';save();sync();
+      $(field.id==='driverName'?'playerName':'driverName').value=p.driver;
+    };
+  }
+  function wardrobe(){
+    const root=$('outfits');
+    root.replaceChildren();
+    for(const [key,[title,...values]] of Object.entries(choices)){
+      el('h3',root,title);
+      const row=el('div',root,'','row');
+      values.forEach((value,i)=>{
+        const color=typeof value==='number';
+        const b=button(row,color?'':value,()=>{
+          p.avatar[key]=i;save();avatar.dress(p.avatar);studio.draw();
+          for(const btn of row.children)btn.classList.toggle('selected',btn===b);
+        },p.avatar[key]===i);
+        if(color){
+          b.style.background='#'+value.toString(16).padStart(6,'0');b.classList.add('swatch');
+          b.setAttribute('aria-label',title+' '+(i+1));
+        }
+      });
+    }
+  }
 
   function go(next){
     if(next==='online'){selectMode('online');next='play'}
     if(page==='network'&&next!=='network')network.close();
     page=next;sync();if(next==="play")refreshRoute();
-    const garage=['garage','market','tune'].includes(next);
+    const garage=['garage','market','tune','avatar'].includes(next);
     $('startScreen').dataset.page=garage?'studio':next;
     document.querySelectorAll('.shell>section').forEach(section=>{section.hidden=section.dataset.page!==$('startScreen').dataset.page});
     $('goBack').hidden=page==='home';$('goBack').dataset.go=page==='network'?'play':'home';
     document.querySelectorAll('.workTop button').forEach(b=>b.classList.toggle('selected',b.dataset.go===next));
-    if(garage){
-      id=page==='market'?'bmw':p.selected;
+    const dressing=page==='avatar';
+    $('stats').hidden=$('views').hidden=dressing;
+    $('wardrobe').hidden=!dressing;
+    if(dressing){
+      $('series').textContent='МОЙ ПРОФИЛЬ';
+      $('modelName').textContent='Персонаж';
+      $('custom').hidden=$('showcase').hidden=true;
+      avatar.walk(0);avatar.dress(p.avatar);
+      wardrobe();studio.open(avatar.person);
+    }else if(garage){
+      id=page==='market'?'m4':p.selected;
       $('custom').hidden=next!=='tune';$('showcase').hidden=next==='tune';
       studio.open();
       if(next==='tune'){parts();$('parts').parentNode.scrollTop=0}else shelfUI();
@@ -168,6 +218,7 @@ export function createMenu({p,save,showToast,preview,studio,network,selectMode,r
   }
   $('home').onclick=()=>go('home');
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  for(const b of document.querySelectorAll('[data-angle]'))b.onclick=()=>studio.view(Number(b.dataset.angle));
   $('turnLeft').onclick=()=>studio.turn(-1);$('turnRight').onclick=()=>studio.turn(1);
   go('home');return {go,sync,addFriend};
 }

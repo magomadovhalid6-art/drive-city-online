@@ -1,6 +1,6 @@
 {
   "name": "drive-city-online",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Drive City — городская поездка в браузере",
   "main": "server.js",

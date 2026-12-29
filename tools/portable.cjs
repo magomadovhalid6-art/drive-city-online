@@ -12,14 +12,14 @@ const script=esbuild.buildSync({
 const licenses=["vendor/THREE-LICENSE.txt","vendor/fonts/barlow-condensed-LICENSE.txt",
   "vendor/fonts/manrope-LICENSE.txt","vendor/draco/LICENSE.txt"].map(read).join("\n");
 let html=read("index.html")
-  .replace('<link rel="stylesheet" href="./style.css?v=1.3">',()=>"<style>"+read("style.css")+"</style>")
+  .replace('<link rel="stylesheet" href="./style.css?v=1.4">',()=>"<style>"+read("style.css")+"</style>")
   .replace(/<script type="importmap">[\s\S]*?<\/script>/,"")
   .replace(/\.\/(?:vendor\/fonts|city)\/[\w.-]+\.(webp|woff2)/g,(file,ext)=>data(file,ext==="webp"?"image/webp":"font/woff2"))
-  .replace(/<script type="module" src="\.\/game\.js\?v=1\.3"[^>]*><\/script>/,()=>{
+  .replace(/<script type="module" src="\.\/game\.js\?v=1\.4"[^>]*><\/script>/,()=>{
     const car=JSON.stringify(data('priora-city.glb','model/gltf-binary'));
     const assets=Object.fromEntries(fs.readdirSync('city/assets').map(f=>
       [f,data('city/assets/'+f,f.endsWith('.glb')?'model/gltf-binary':'image/jpeg')]));
     return "<script>window.driveAssets="+JSON.stringify(assets)+";window.embeddedPriora="+car+";\n"+script.replace(/<\/script/gi,"<\\/script")+
       "</script>\n<!-- "+licenses.replaceAll("--","- -")+" -->";
   });
-fs.writeFileSync("Drive-City-1.3.html",html);
+fs.writeFileSync("Drive-City-1.4.html",html);

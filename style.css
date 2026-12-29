@@ -1120,14 +1120,14 @@ body.on-foot #cameraBtn{display:none}
  .left-panel{width:114px;padding:6px}
 }
 
-/* Drive City 1.3 */
+/* Drive City 1.4 */
 :root{--accent:#ff5924;--shade:#0b0e14;--glass:#1d2634ce;--line:#ffffff26;--soft:#bfcbda;--x:max(5vw,env(safe-area-inset-left),env(safe-area-inset-right));--gap:clamp(10px,2.4vh,24px)}
 [hidden]{display:none!important}
 html,body{background:#080b10;touch-action:auto}
 #game,.controls,.walk-controls,.display{touch-action:none}
 .shell,#loading{position:fixed;inset:0;z-index:35;padding:max(3.8vh,env(safe-area-inset-top)) var(--x) max(5.5vh,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:var(--gap);font-size:clamp(12px,1vw,17px)}
-.shell:before,#loadArt{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#06090fe6,transparent 30%,transparent 73%,#080b1290),linear-gradient(90deg,#05090ebe,transparent 56%),url('./city/cover.webp') 70% center/cover}
-.shell:not([data-page="home"]):before{background:linear-gradient(100deg,#080b11f9,#131d2bea 60%,#0a0c11bf),url('./city/cover.webp') 70% center/cover}
+.shell:before,#loadArt{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#06090fe6,transparent 30%,transparent 73%,#080b1290),linear-gradient(90deg,#05090ebe,transparent 56%),url('./city/drive14.webp') 70% center/cover}
+.shell:not([data-page="home"]):before{background:linear-gradient(100deg,#080b11f9,#131d2bea 60%,#0a0c11bf),url('./city/drive14.webp') 70% center/cover}
 .shell[data-page="studio"]:before{background:linear-gradient(#050911ed,transparent 32%,transparent 64%,#050911da)}
 .shell :is(header,nav,footer,button,.cash,.row,.split,.workTop,.orbit),dialog :is(button,.row),#loading .split{display:flex;align-items:center;gap:clamp(6px,1vw,18px)}
 .shell .split,.shell .workTop,#loading .split{justify-content:space-between}
@@ -1238,8 +1238,8 @@ dialog .cta{font-size:1em;text-transform:none;min-width:0;letter-spacing:0}
 #loading>div:last-child{width:min(85vw,660px)}
 #rail{height:5px;border-radius:3px;background:#ffffff29;overflow:hidden;margin-bottom:1em}
 #rail i{width:8%;display:block;background:var(--accent);height:100%;transition:width .26s}
-#tripCash{display:none;position:fixed;top:max(62px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:12px;color:#ffe8a6;background:#0b121eae;padding:.42em .9em;border-radius:8px;z-index:21;pointer-events:none}
-body.game-active #tripCash{display:block}
+#tripBar{display:none;position:fixed;top:max(62px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:12px;color:#ffe8a6;background:#0b121eae;padding:.42em .9em;border-radius:8px;z-index:21;pointer-events:none}
+body.game-active #tripBar{display:flex;align-items:center;gap:.6em}
 #playerCount:not(:empty){display:inline}
 #toast{z-index:10001}
 @media (max-aspect-ratio: 17/10){
@@ -1272,7 +1272,7 @@ body.game-active #tripCash{display:block}
  .shell #custom button{font-size:1em}
  .shell #categories{padding:.75em 0}
  .shell #custom h3{margin-top:.9em}
- #tripCash{font-size:10px;top:55px}
+ #tripBar{font-size:10px;top:55px}
 }
 @media (orientation:portrait){
  .shell{padding-top:max(2.5vh,env(safe-area-inset-top));--gap:1.65vh;font-size:clamp(11px,2.8vw,15px)}
@@ -1280,7 +1280,7 @@ body.game-active #tripCash{display:block}
  .shell header>*{font-size:1em;padding:.7em}
  .shell #home strong,.shell .user b{display:none}
  .shell .gearIcon{width:3.2em}
- .shell:before,#loadArt{background:linear-gradient(#090e16 15%,transparent 40%,transparent 53%,#090e16 73%),url('./city/cover.webp') 91% center/auto 53% no-repeat,#090e16}
+ .shell:before,#loadArt{background:linear-gradient(#090e16 15%,transparent 40%,transparent 53%,#090e16 73%),url('./city/drive14.webp') 91% center/auto 53% no-repeat,#090e16}
  .wordmark{font-size:min(17vw,9.3vh);margin:2.3vh 0 auto 3vw}
  .shell footer{align-items:stretch;flex-direction:column;gap:1.6vh}
  .shell nav{justify-content:space-between}
@@ -1330,7 +1330,7 @@ body.game-active #tripCash{display:block}
 }
 @media(max-height:520px) and (orientation:landscape){
  .topbar{height:34px;top:7px;padding:3px 5px 3px 9px;gap:10px}
- #tripCash{top:45px}
+ #tripBar{top:45px}
 }
 .sheet .row input{flex:2;width:0;min-width:5.7em}
 .sheet .row button,#custom .row button:not(.swatch){flex:1 0 auto;min-width:max-content}
@@ -1340,8 +1340,134 @@ body.game-active #tripCash{display:block}
 #custom .row .swatch{flex:none}
 .shell .sheet input:only-child{width:100%}
 @media (orientation:portrait){
-  .shell[data-page=home]:before,#loadArt{background-image:linear-gradient(#090e16 26%,transparent 40%,transparent 55%,#090e16 71%),url('./city/cover.webp');background-size:100% 100%,169vw auto;background-position:center,92% 50%}
+  .shell[data-page=home]:before,#loadArt{background-image:linear-gradient(#090e16 26%,transparent 40%,transparent 55%,#090e16 71%),url('./city/drive14.webp');background-size:100% 100%,169vw auto;background-position:center,92% 50%}
   .shell .wordmark{font-size:min(19vw,8.6vh)}
   .sheet .row input{min-width:9em}
   #custom .row{gap:.47em}
 }
+
+/* 1.4 • профиль, индикация заноса */
+#wardrobe{width:min(40vw,520px);overflow:auto;touch-action:pan-y;padding:0 1.4em 1.4em;border:1px solid var(--line);border-radius:16px;background:#0c121ded;scrollbar-width:thin}
+#wardrobe .row{flex-wrap:wrap}
+#wardrobe .row button{flex:1;padding:.79em}
+#wardrobe .row .swatch{flex:none;padding:0;width:2.42em;height:2.42em;border-radius:50%;border:2px solid #fff4}
+#wardrobe .swatch.selected{border-color:white;box-shadow:0 0 0 2px var(--accent)}
+#wardrobe .cta{width:100%;min-width:0;margin-top:1.4em}
+.shell .avatarLabel{font-size:.86em;color:#ffb697}
+#custom #categories{flex-wrap:nowrap;gap:.28em}
+.shell #custom #categories button{padding:.75em .28em;font-size:.88em;min-width:0}
+#drift{position:fixed;bottom:19%;left:50%;transform:translateX(-50%) skew(-8deg);font:800 italic 18px Manrope;color:#ffb970;text-shadow:0 2px 3px #000;pointer-events:none}
+body:not(.game-active) #drift{display:none}
+@media(orientation:portrait){
+ #wardrobe{width:100%;height:48%;font-size:1.08em}
+ .shell .user{gap:.3em}
+}
+
+#tripBar{white-space:nowrap;font-weight:800;border-radius:12px;background:#0b1422e6;padding:.34em .42em .34em 1em}
+#tripBar button{pointer-events:auto;color:white;padding:.7em 1em;background:#354356;border:0;border-radius:8px;font:inherit}
+#tripBar #work,#chatForm button{background:#e74b1b}
+#jobHint{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);padding:.5em .85em;background:#0b1422df;border-radius:8px;color:#ffcb65}
+.popupHead,#chatForm{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.popupHead button{font-size:20px;padding:3px 12px}
+#jobList button{display:grid;text-align:left;justify-content:stretch;gap:.45em;width:100%;margin:.65em 0;padding:.85em}
+#jobList strong,#messages strong{color:#ffad6e}
+#jobList span{color:#cad8e1;font-size:.86em;font-weight:500}
+#messages{overflow:auto;height:min(36dvh,340px);overflow-wrap:anywhere;margin:12px 0}
+#messages p{margin:.4em 0}
+#say{font-size:16px;border:1px solid #42546a;padding:.65em;border-radius:9px;background:#1a2636;color:white;flex:1;min-width:0}
+#chatForm button{padding:.8em}
+#dispatch,#chatBox{margin:auto;max-height:92dvh;overflow:auto;font:600 clamp(13px,1.8vmin,16px)/1.35 Manrope,sans-serif}
+@media(max-height:490px){#dispatch,#chatBox{padding:1em}#jobList button{padding:.65em}}
+#jobList button{white-space:normal;grid-template-columns:minmax(0,1fr)}
+
+/* Drive City 1.4 */
+:root{--accent:#62f1dc;--line:#caeeff30;--glass:#14242fde}
+.shell[data-page=home]:before,#loadArt{background:linear-gradient(0deg,#020a12f5,transparent 34%,transparent 82%,#03101988),linear-gradient(90deg,#020e16c9,transparent 54%),url('./city/drive14.webp') 68% center/cover}
+.shell:not([data-page=home]):not([data-page=studio]):before{background:linear-gradient(#08141bd9,#05101aee),url('./city/drive14.webp') center/cover}
+.shell[data-page=studio]:before{background:linear-gradient(#020913bd,transparent 39%,transparent 63%,#04101ceb),linear-gradient(90deg,#081019a6,transparent 30%)}
+.shell #home strong{font-style:normal;letter-spacing:.03em}
+.shell button,.shell input,.shell .cash,dialog button,.shell .sheet{border-radius:6px}
+.shell header{gap:.7em}
+.shell .cta,dialog .cta,#tripBar #work,#chatForm button{background:var(--accent);color:#06262b;box-shadow:none;text-shadow:none;border:none}
+.shell .cta:hover,dialog .cta:hover{background:#b0fff2}
+.shell button.selected,.shell .workTop button.selected,.shell #shelf button.selected{background:#163537;border-color:var(--accent);color:#adfff4}
+.shell .launch{margin:auto 0;align-self:flex-start;display:grid;justify-items:start;gap:1.5vh}
+.launch .eyebrow,.onlineLabel{display:flex;align-items:center;gap:.74em;font:800 clamp(9px,.83vw,16px)/1.2 Manrope;letter-spacing:.2em;color:#e3efef}
+.launch .eyebrow i{width:2.6em;height:.24em;background:var(--accent)}
+.shell .launch h1{margin:0;font:800 min(8.2vw,15.3vh)/.86 'Barlow Condensed';transform:skewX(-8deg);letter-spacing:-.025em;text-shadow:0 4px 24px #0009}
+.shell .launch em{font-style:normal;color:var(--accent)}
+.onlineLabel{letter-spacing:.72em;font-size:clamp(12px,1.35vw,28px)}
+.launch .cta{width:100%;min-width:0;margin-top:2.5vh;height:clamp(46px,10vh,91px);padding:0 1em;justify-content:space-between;font:800 clamp(20px,3.5vh,38px)/1 'Manrope',sans-serif;letter-spacing:.08em}
+#homePanel footer{border-top:1px solid var(--line);padding-top:2vh}
+#homePanel nav{gap:.65vw}
+#homePanel nav button{height:clamp(43px,8.6vh,84px);width:15.8vw;font-size:1.06em;background:#0a1925cd;border:1px solid #a0cccc42;padding:0}
+#homePanel nav button i,.workName small,#custom button small,#jobList strong,#messages strong,#linkStatus{color:var(--accent)}
+#homePanel nav button:hover{background:#1c413f}
+#homePanel .chosen{align-self:center;padding:.4em;gap:.8em}
+.workTop .row,.shell #custom,.shell #wardrobe,.shell .sheet{border-radius:8px;background:#091824ef;border:1px solid #c7efff2e}
+#categories{background:#0a1924}
+.shell .workName h2{font:800 min(4vw,6.2vh)/.97 'Barlow Condensed';letter-spacing:.02em;text-transform:uppercase}
+#shelf button{border:1px solid #b2dcf238;background:#081723ed;position:relative;overflow:hidden;padding-left:1.32em}
+#shelf button:before{content:"";position:absolute;left:0;top:0;bottom:0;width:.5em;background:var(--paint)}
+#shelf button.selected:after{content:"";position:absolute;right:0;top:0;border:5px solid transparent;border-top-color:var(--accent);border-right-color:var(--accent)}
+.statistics span{border-left:2px solid var(--accent);padding-left:.7em}
+#views{position:absolute;top:1%;right:0;display:flex;flex-direction:column;gap:4px}
+#views button{background:#05111bba;padding:.6em 1.3em}
+.shell .orbit{right:0;left:auto;transform:none;font-size:1em;border-radius:5px}
+#loadArt{background-position:70% center}
+#loading h2{font:800 clamp(28px,4.4vw,72px)/1 'Barlow Condensed';letter-spacing:.02em;text-transform:uppercase}
+#loading>div:last-child{width:min(70vw,520px)}
+#steeringWheel.steering-wheel{--diameter:clamp(118px,min(33vh,20vw),218px);width:var(--diameter)!important;height:var(--diameter)!important;border:none!important;box-shadow:none;background:none;filter:drop-shadow(0 5px 5px #0009);transition:transform .19s ease-out}
+#steeringWheel.steering-wheel:before,#steeringWheel.steering-wheel:after{display:none}
+#steeringWheel.steering-wheel.dragging{transition:none}
+#steeringWheel svg{width:100%;height:100%;pointer-events:none}
+.controls{padding-inline:max(3vw,env(safe-area-inset-left),env(safe-area-inset-right));bottom:max(3.2vh,env(safe-area-inset-bottom))}
+.controls .pedals{align-items:flex-end;gap:clamp(7px,1.45vw,26px)}
+.controls .gear-selector{background:#0e1923d9;border-radius:18px;padding:4px;gap:2px}
+.controls .gear-selector button{height:clamp(25px,6vh,46px);width:clamp(30px,6.7vh,50px);border-radius:14px;border:0;background:transparent;color:white}
+.controls .gear-selector .active{background:var(--accent);color:#071917}
+.controls #gasBtn,.controls #brakeBtn{background:linear-gradient(110deg,#eff5fa,#8596a7 55%,#cedde6);border:2px solid #31404c;box-shadow:inset 0 1px 2px white,0 4px 0 2px #131a20,0 8px 10px #0008;transform:skewX(-5deg);border-radius:10px;padding:6px;min-width:0;display:flex;align-items:stretch;justify-content:center;gap:5px}
+.controls #gasBtn{width:clamp(48px,11.5vh,80px);height:clamp(86px,26vh,160px)}
+.controls #brakeBtn{width:clamp(68px,17vh,115px);height:clamp(64px,17vh,103px)}
+.controls .pedal:not(.handbrake) span{flex:1;background:repeating-linear-gradient(0deg,#121c26 0 6px,transparent 6px 10px);border-radius:5px}
+.controls .pedal:not(.handbrake) small{font:900 clamp(8px,1.45vh,13px)/1 Manrope;color:#121b23;letter-spacing:.04em;text-shadow:none}
+.controls #handbrakeBtn{border:2px solid #ffa99790;background:#250e10bd;border-radius:50%;height:clamp(55px,13vh,84px);width:clamp(55px,13vh,84px);min-width:0;gap:0}
+.controls #handbrakeBtn span{font:700 28px Arial;color:#ffded4}
+.controls #handbrakeBtn small{font-size:7px}
+.controls .pedal.held{transform:scale(.94)!important;filter:brightness(.83);outline:3px solid #ff7146}
+.controls #gasBtn.held{outline-color:#23e6a1}
+body.game-active:not(.on-foot) #exitCarBtn{bottom:calc(max(3.2vh,env(safe-area-inset-bottom)) + clamp(100px,29vh,176px));right:max(3vw,env(safe-area-inset-right));background:#0b1c25db;border-color:#64edda99;color:white}
+@media(orientation:portrait){
+ .shell[data-page=home]:before,#loadArt{background:linear-gradient(#04131f 21%,transparent 43%,transparent 53%,#04131f 76%),url('./city/drive14.webp') 84% 47%/auto 40% no-repeat,#04131f}
+ .shell .launch{align-self:stretch;margin:3vh 0 0;flex:1;justify-items:center;grid-template-rows:auto auto auto 1fr;gap:1vh}
+ .shell .launch h1{font-size:min(18vw,10vh)}
+ .launch .cta{height:7vh;align-self:end}
+ #homePanel footer{padding:0;border:0;flex-direction:column-reverse}
+ #homePanel nav button{height:8vh;width:21vw;font-size:.94em}
+ #homePanel .chosen{align-self:stretch;justify-content:center}
+ #views{top:auto;bottom:0;left:0;right:auto;flex-direction:row}
+ #views button{padding:.5em .7em}
+ .shell .orbit{bottom:0}
+ .shell .workName h2{font-size:2.2em}
+}
+@media(max-height:420px) and (orientation:landscape){
+ #views button{padding:.48em .72em}
+ .shell .orbit{font-size:.87em}
+ #dispatch{font-size:12px}
+}
+.controls .pedal:not(.handbrake){display:flex;flex-direction:column;grid-template-columns:none}
+.controls .pedal:not(.handbrake) span{width:100%;min-height:10px}
+.controls .pedal:not(.handbrake) small{width:100%;text-align:center}
+.shell .avatarLabel{color:var(--accent)}
+.shell .launch .cta,#loading h2,.shell .workName h2{font-family:'Barlow Condensed',Manrope,sans-serif}
+#instruments{display:block;width:clamp(136px,29vh,214px);background:#0b1822;color:#e8f8ff;border:1px solid #7497a561;box-shadow:0 5px 16px #0004;border-radius:12px;padding:clamp(8px,1.4vh,14px);font:800 clamp(10px,1.55vh,14px) Manrope}
+#carDisplay{font-size:1.1em;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.readout,.instrumentRow{display:flex;align-items:center;justify-content:space-between}
+.readout>div{display:grid;justify-items:end}
+#instruments #speed{font:800 2.85em/.95 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
+.readout small,.instrumentRow span{font-size:.92em;color:#c1dede}
+#dashCar{width:61%;height:auto}
+#tach{height:5px;background:#3b525d;margin:.45em 0 .55em;mask-image:repeating-linear-gradient(90deg,black 0 6.8%,transparent 6.8% 8.4%)}
+#tach #speedFill{height:100%;background:var(--accent);width:0}
+#instruments #gear{font:900 1.1em Manrope;color:#042925;background:var(--accent);padding:.09em .6em;border-radius:4px}
+#carCondition{color:var(--accent)}

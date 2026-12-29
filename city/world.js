@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.js';
 import {landmarks} from "./landmarks.js";
-import {randomSeries,phaseAt,signal,districts} from './traffic.js?v=1.3';
+import {randomSeries,phaseAt,signal,districts} from './traffic.js?v=1.4';
 import {planting} from "./planting.js";
 import {model} from "./assets.js";
 import {painted,showcases,streetSurface,facade,halo,environment} from './materials.js';
@@ -32,10 +32,12 @@ function batches(scene) {
     const key=geo.id+'_'+mat.id+'_'+cast+'_'+level;
     let batch=pools.get(key);
     if(!batch) {
-      batch={geo,mat,cast,level,items:[]};
+      batch={geo,mat,cast,level,cells:new Map()};
       pools.set(key,batch);
     }
-    batch.items.push({x,y,z,w,h,d,color,yaw,roll,range});
+    const tile=Math.floor(x/160)*1000+Math.floor(z/160);
+    if(!batch.cells.has(tile))batch.cells.set(tile,[]);
+    batch.cells.get(tile).push({x,y,z,w,h,d,color,yaw,roll,range});
     lastQuality="";
   }
   function around(x,z,quality) {
@@ -43,14 +45,20 @@ function batches(scene) {
     cx=x;cz=z;lastQuality=quality;
     const far={low:224,medium:305,high:390}[quality];
     for(const b of pools.values()){
-      const items=b.items.filter(a=>{
-        const r=(a.range ? Math.min(far,a.range*(quality==="low"?.72:1)) : far)+45;
-        const distance=(a.x-x)**2+(a.z-z)**2;
-        const threshold=quality==="low"?20:quality==="medium"?36:48;
-        if(b.level===1)return distance < threshold*threshold;
-        if(b.level===2 && distance < threshold*threshold)return false;
-        return distance < r*r;
-      });
+      const items=[],radius=b.level===1?48:far+45;
+      const threshold=quality==='low'?20:quality==='medium'?36:48;
+      for(let i=Math.floor((x-radius)/160);i<=Math.floor((x+radius)/160);i++){
+        for(let j=Math.floor((z-radius)/160);j<=Math.floor((z+radius)/160);j++){
+          const cell=b.cells.get(i*1000+j);
+          if(!cell)continue;
+          for(const a of cell){
+            const r=(a.range?Math.min(far,a.range*(quality==='low'?.72:1)):far)+45;
+            const distance=(a.x-x)**2+(a.z-z)**2;
+            if(distance>=r*r||b.level===1&&distance>=threshold**2||b.level===2&&distance<threshold**2)continue;
+            items.push(a);
+          }
+        }
+      }
       if(!items.length) { if(b.mesh)b.mesh.visible=false; continue; }
       if(!b.mesh || b.mesh.instanceMatrix.count<items.length){
         if(b.mesh){scene.remove(b.mesh);b.mesh.dispose();}
@@ -75,7 +83,7 @@ function batches(scene) {
   return {put,around};
 }
 
-export function buildCity(parent,colliders,sun,id) {
+export function buildCity(parent,sun,id) {
   const scene=new T.Group(),theme=districts[id],roads=theme.grid;
   scene.fog=parent.fog;parent.add(scene);
   const rng=randomSeries(theme.seed),shared=new Set();
@@ -136,7 +144,19 @@ export function buildCity(parent,colliders,sun,id) {
   const b=(x,y,z,w,h,d,c,yaw=0,r=0)=>put(cube,clay,x,y,z,w,h,d,c,yaw,0,r);
   const flat=(x,z,w,d,c,y=.026,r=180)=>put(ground,clay,x,y,z,w,1,d,c,0,0,r,false);
   const mark=(x,z,w,d,c=white)=>put(ground,outline,x,.024,z,w,1,d,c,0,0,215,false);
-  const collider=(x,z,w,d)=>colliders.push({x,z,halfX:w/2,halfZ:d/2});
+  const grid=new Map();
+  function collider(x,z,w,d){
+    const c={x,z,halfX:w/2,halfZ:d/2};
+    // Учитываем радиус машины на границе ячейки.
+    for(let i=Math.floor((x-w/2-2)/40);i<=Math.floor((x+w/2+2)/40);i++)
+      for(let j=Math.floor((z-d/2-2)/40);j<=Math.floor((z+d/2+2)/40);j++){
+        const key=i*1000+j;
+        if(!grid.has(key))grid.set(key,[]);
+        grid.get(key).push(c);
+      }
+  }
+  const empty=[];
+  const nearby=(x,z)=>grid.get(Math.floor(x/40)*1000+Math.floor(z/40))||empty;
   const paintSign=(x,y,z,yaw,idx,width=8)=>put(cube,shopSigns[idx],x,y,z,width,width*.1875,.12,0xffffff,yaw,0,130,false);
   const signIndex = ()=>dubai?11:grozny?10:9;
 
@@ -182,6 +202,22 @@ export function buildCity(parent,colliders,sun,id) {
         b(x+side*(w*.5+.8),level+.92,z,.12,.09,d*.55,0xeeeeea,0,94);
         for(const tz of [-.25,0,.25])b(x+side*(w*.5+.8),level+.49,z+d*tz,.12,.84,.12,white,0,76);
       }
+    }
+    // Входная группа с козырьком, ручками и подсветкой.
+    const door=z+d/2;
+    b(x,1.56,door,3.2,2.84,.28,iron,0,96);
+    for(const s of [-1,1]){
+      b(x+s*.71,1.54,door+.153,1.32,2.57,.081,0x39566a,0,96);
+      b(x+s*.196,1.38,door+.238,.034,.62,.066,white,0,68);
+      b(x+s*1.97,1.68,door+.83,.122,2.95,.122,iron,0,86);
+    }
+    b(x,3.042,door+.46,4.58,.22,1.694,0x394653,0,100);
+    put(cube,bulb,x,2.91,door+.72,2.56,.041,.097,white,0,0,85,false);
+    b(x,.226,door+.52,3.48,.122,1.134,0x737e85,0,81);
+    if(!office)for(let k=0;k<2;k++){
+      const px=x+w*.28,pz=z-d*.5-.245;
+      b(px,5.512+k*3.62,pz,1.07,.694,.422,0xe1dfda,0,77);
+      for(let n=0;n<3;n++)b(px,5.4+k*3.62+n*.139,pz-.222,.89,.046,.047,iron,0,68);
     }
     collider(x,z,w,d);
     put(ground,shade,x,.204,z,w*1.8,1,d*1.8,0xffffff,0,0,150,false);
@@ -282,6 +318,46 @@ export function buildCity(parent,colliders,sun,id) {
     }
   }
 
+  function yard(x,z,w,index){
+    // Проезд проходит по свободной полосе между четырьмя углами квартала.
+    const offset=w*.25;
+    flat(x+offset,z,w*.5,5.54,0x64686b,.229,103);
+    flat(x,z-8,10.51,17.5,0x686b6b,.232,109);
+    for(let i=-1;i<=1;i++){
+      const u=x+i*3.23;
+      flat(u,z-13,2.18,.136,white,.245,92);
+      flat(u-1.615,z-10.6,.108,5,white,.245,92);
+      if((index+i)%3!==0)continue;
+      const sedan=index%2?'silver-sedan-car':'black-sedan-car';
+      placeModel(sedan,index%2?4.74:4.79,'z',u,.243,z-10.6,0,1,95);
+      collider(u,z-10.6,1.96,4.8);
+      put(ground,shade,u,.25,z-10.6,3.92,1,6.92,white,0,0,88,false);
+    }
+    flat(x+4.845,z-10.6,.108,5,white,.245,92);
+    green.lawn(x,z+10,8.85,11);
+    for(const s of [-1,1]){
+      const px=x+s*2.42,pz=z+5.98;
+      for(const y of [.65,1.04])b(px,y,pz+(y>.8?.257:0),2.45,y>.8?.36:.104,y>.8?.093:.62,0x9b6947,0,70);
+      for(const k of [-1,1])b(px+k*.93,.56,pz+.178,.103,.78,.129,iron,0,63);
+      collider(px,pz,2.45,.65);
+      const bx=x+s*4.35;
+      b(bx,.652,z+3.65,.512,.90,.512,iron,0,68);
+      b(bx,1.13,z+3.65,.54,.087,.54,0x72a580,0,68);
+    }
+    b(x,.453,z+11.5,4.4,.512,4.4,0xcc995d,0,86);
+    b(x,.721,z+11.5,4.16,.054,4.17,0xe8cd97,0,81);
+    collider(x,z+11.5,4.4,4.4);
+  }
+  function drains(x,z,alongX){
+    const dx=alongX?0:1,dz=alongX?1:0;
+    put(post,clay,x+dx*1.45,.017,z+dz*1.45,.89,.021,.89,0x24272a,0,0,85,false);
+    put(post,clay,x+dx*1.45,.032,z+dz*1.45,.738,.014,.738,0x515051,0,0,82,false);
+    for(const s of [-1,1]){
+      const X=x+dx*6.66*s,Z=z+dz*6.66*s;
+      flat(X,Z,alongX?.96:.49,alongX?.49:.96,0x232729,.028,92);
+      for(let j=-3;j<4;j++)flat(X+dz*j*.114,Z+dx*j*.114,alongX?.037:.491,alongX?.491:.037,0x595c5e,.036,67);
+    }
+  }
   // Каждый квартал отступает от осей обеих улиц на одну и ту же величину.
   // Никакие дома, бордюры и деревья не перекрывают сквозной проезд.
   for(let i=1;i<roads.length;i++)for(let j=1;j<roads.length;j++){
@@ -331,13 +407,15 @@ export function buildCity(parent,colliders,sun,id) {
         building(u,v,bw,bd,high,office,office?pick(rng,[0xbdd3df,0xfdf7f0,0xa3c5ec]):pick(rng,grozny?[0xffecd0,0xf4c794,0xe8c299,0xeed7bf]:colors));
         if(central || rng()<.32)shop(u,v,bw,bd,sx,sz,Math.floor(rng()*6));
       }
+      const courtyard=!plaza&&!towers&&w<=110&&d<=110;
+      if(courtyard)yard(x,z,w,i*13+j);
       if(w>110 || d>110) park(x,z,w>110?w-85:16,d>110?d-85:16,palm);
       for(const s of [-1,1]) {
         const curbX=x+s*(w*.5-2),curbZ=z+s*(d*.5-2);
         const main=Math.abs(curbX-city)<12 && Math.abs(z)<100;
         for(let v=bottom+18;v<top-13;v+=16){
           const forecourt=Math.abs(curbX-city)<12 && v>11 && v<44;
-          if(!forecourt && !(main && s>0 && v===-34) && !(central && s<0 && v===z)) {
+          if(!(courtyard&&s===1&&Math.abs(v-z)<5)&&!forecourt && !(main && s>0 && v===-34) && !(central && s<0 && v===z)) {
             tree(curbX,v,.89+rng()*.35,palm);
             green.lawn(curbX,v,2.9,main?11.9:6.5);
           }
@@ -355,7 +433,7 @@ export function buildCity(parent,colliders,sun,id) {
             collider(curbX,v,1.98,len);
           }
         }
-        for(let v=bottom+28;v<top-13;v+=32){ lamp(curbX+s*.95,main && s>0 && v===-40?-44:v,s); }
+        for(let v=bottom+28;v<top-13;v+=32){ if(courtyard&&s===1&&Math.abs(v-z)<4)continue;lamp(curbX+s*.95,main && s>0 && v===-40?-44:v,s); }
         // Разметка вдоль бордюра и оси, с разрывами у перекрёстков.
         mark(x+s*(w*.5+.63),z,.13,d-.8);
         mark(x,z+s*(d*.5+.63),w-.8,.13);
@@ -369,6 +447,7 @@ export function buildCity(parent,colliders,sun,id) {
         collider(xx,z,2.7,6.5);
       }
     }
+    drains(left,z+16,false);drains(x-16,bottom,true);
     for(let v=bottom+17;v<=top-16;v+=9)mark(left,v,.20,4.6);
     for(let u=left+17;u<=right-16;u+=9)mark(u,bottom,4.6,.20);
   }
@@ -480,5 +559,5 @@ export function buildCity(parent,colliders,sun,id) {
     if(parent.environment===scene.environment)parent.environment=null;
     scene.clear();
   }
-  return {lighting,update,parks,points,water,theme,roads,id,dispose,ready:Promise.all(ready)};
+  return {nearby,lighting,update,parks,points,water,theme,roads,id,dispose,ready:Promise.all(ready)};
 }

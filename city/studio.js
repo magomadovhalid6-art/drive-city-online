@@ -16,45 +16,71 @@ export function studio(renderer,car,pad){
     }
   });
   env.mapping=T.EquirectangularReflectionMapping;scene.environment=env;
-  scene.background=new T.Color(0x141d2a);scene.fog=new T.Fog(0x121925,7,24);
+  scene.background=new T.Color(0x182630);scene.fog=new T.Fog(0x121925,7,24);
   const ambient=new T.HemisphereLight(0xe4f1ff,0xa0adcd,1.3);
   const key=new T.DirectionalLight(0xfffaf3,3.2);key.position.set(3,5,4);
   const fill=new T.DirectionalLight(0x96beff,4.6);fill.position.set(-5,3,-2);
-  const rim=new T.PointLight(0xff6836,48,13);rim.position.set(2,2,-4);
+  const rim=new T.PointLight(0x68edff,38,13);rim.position.set(2,2,-4);
   scene.add(ambient,key,fill,rim);
   function put(g,m,y=0){
     const o=new T.Mesh(g,m);o.position.y=y;scene.add(o);return o;
   }
-  const metal=new T.MeshStandardMaterial({color:0x303743,metalness:.73,roughness:.36});
-  const black=new T.MeshStandardMaterial({color:0x151b26,roughness:.57,metalness:.45});
-  const warm=new T.MeshBasicMaterial({color:0xff5523,toneMapped:false});
-  const ice=new T.MeshBasicMaterial({color:0xd9eaff,toneMapped:false});
-  put(new T.CylinderGeometry(11,11,.2,80),black,-.17);
-  put(new T.CylinderGeometry(3.47,3.47,.08,128),metal,-.04);
-  const ao=put(new T.PlaneGeometry(4.5,7).rotateX(-Math.PI/2),halo(0x000000,1,false),.006);
-  const ring=(r,w,y,m)=>put(new T.TorusGeometry(r,w,6,128).rotateX(Math.PI/2),m,y);
-  ring(3.48,.018,-.015,warm);ring(3.32,.012,.002,black);ring(3.27,.005,.002,ice);
-  for(let i=0;i<32;i++){
-    const a=i*Math.PI/16;
-    const beam=put(new T.BoxGeometry(1.7,10,.26),i%4?black:metal,4.7);
-    beam.position.set(9*Math.sin(a),4.7,9*Math.cos(a));beam.rotation.y=a;
-    if(i%4===0){
-      const o=put(new T.BoxGeometry(.128,6.52,.1),ice,3.7);
-      o.position.set(8.82*Math.sin(a),3.7,8.82*Math.cos(a));o.rotation.y=a;
+  const concrete=painted(512,512,(ctx,w,h)=>{
+    ctx.fillStyle='#9da9b1';ctx.fillRect(0,0,w,h);
+    for(let i=0;i<13000;i++){
+      ctx.fillStyle=i%2?'#20293214':'#ffffff24';ctx.fillRect(Math.random()*w,Math.random()*h,2,2);
     }
+    ctx.fillStyle='#485865';ctx.fillRect(0,0,w,2);ctx.fillRect(0,0,2,h);
+  });
+  concrete.repeat.set(9,9);
+  const floor=new T.MeshStandardMaterial({map:concrete,metalness:.48,roughness:.33,color:0x7a8995});
+  const wall=new T.MeshStandardMaterial({color:0x36424b,roughness:.62});
+  const iron=new T.MeshStandardMaterial({color:0x101923,roughness:.46,metalness:.74});
+  const light=color=>new T.MeshBasicMaterial({color,toneMapped:false});
+  const strip=light(0x64e6db),white=light(0xe7faff),stripe=light(0x758894);
+  const box=(x,y,z,w,h,d,m,yaw=0)=>{
+    const mesh=put(new T.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);mesh.rotation.y=yaw;
+  };
+  box(0,-.105,0,24,.2,24,floor);
+  const sign=painted(1024,180,(ctx,w,h)=>{
+    ctx.fillStyle='#13242b';ctx.fillRect(0,0,w,h);ctx.font='italic 900 115px Arial';
+    ctx.fillStyle='#ecfaff';ctx.fillText('DRIVE',57,132);
+    ctx.fillStyle='#57e9db';ctx.fillText('CITY',427,132);
+    ctx.font='900 64px Arial';ctx.fillText('/ 01',800,117);
+  });
+  const label=new T.MeshBasicMaterial({map:sign,toneMapped:false});
+  for(const s of [-1,1]){
+    box(s*1.88,.001,0,.045,.008,7.5,stripe);
+    box(0,.001,s*3.75,3.81,.008,.045,stripe);
+    for(let i=0;i<8;i++)box(s*2.12,.002,2.7-i*.76,.26,.007,.066,strip,-s*.61);
+    box(0,3,s*9.5,19,7,.6,wall);box(s*9.5,3,0,.6,7,19,wall);
+    box(0,1.02,s*9.1,19,2,.2,iron);box(s*9.1,1.02,0,.2,2,19,iron);
+    box(0,2,s*8.98,18,.064,.055,strip);box(s*8.98,2,0,.055,.064,18,strip);
+    box(0,3.42,s*9.04,6.34,1.11,.1,label);
+    for(let i=-2;i<=2;i++){
+      box(i*4,3.2,s*8.92,.36,6.4,.43,iron);
+      box(s*8.92,3.2,i*4,.43,6.4,.36,iron);
+      box(s*8.685,2.33,i*4,.078,4.12,.168,white);
+      box(i*4,2.33,s*8.684,.168,4.12,.078,white);
+      box(s*4.3,5.75,i*4,6,.065,.21,white);
+    }
+    for(let i=0;i<18;i++)box(s*9.14,2.28+i*.175,0,.07,.069,17.6,iron);
   }
-  ring(8.6,.035,.61,warm);ring(8.6,.015,.76,warm);ring(8.55,.09,4,ice);ring(8.6,.03,4.2,ice);
+  put(new T.PlaneGeometry(4.28,7.16).rotateX(-Math.PI/2),halo(0x000000,1,false),.009);
+  let subject=car,actor=false;
   let live=false,angle=.73,tilt=.166,zoom=1,raf=0;
   function paint(){
     raf=0;if(!live)return;
     const r=pad.getBoundingClientRect(),W=innerWidth,H=innerHeight;
     if(!r.width||!r.height)return;
-    const h=Math.max(3.21,6.42*r.height/r.width)*zoom;
+    const high=car.userData.high;
+    const h=actor?Math.max(2.58,1.84*r.height/r.width):Math.max(high?3.35:3,6.21*r.height/r.width)*zoom;
+    const center=actor?.92:high?.928:.67;
     const L=Math.min(8.1,h/(2*Math.tan(12.3*Math.PI/180)));
     camera.fov=360/Math.PI*Math.atan(H/r.height*h/(2*L));
     camera.setViewOffset(W,H,W/2-r.left-r.width/2,H/2-r.top-r.height/2,W,H);
-    camera.position.set(L*Math.sin(angle)*Math.cos(tilt),.70+L*Math.sin(tilt),L*Math.cos(angle)*Math.cos(tilt));
-    camera.lookAt(0,.70,0);
+    camera.position.set(L*Math.sin(angle)*Math.cos(tilt),center+L*Math.sin(tilt),L*Math.cos(angle)*Math.cos(tilt));
+    camera.lookAt(0,center,0);
     renderer.toneMappingExposure=1.06;
     renderer.render(scene,camera);
   }
@@ -70,8 +96,12 @@ export function studio(renderer,car,pad){
   pad.onwheel=e=>{zoom=T.MathUtils.clamp(zoom+e.deltaY*.0007,.78,1.38);draw()};
   new ResizeObserver(draw).observe(pad);
   window.addEventListener('resize',draw);
-  return {draw,open(){
-    live=true;scene.add(car);car.position.set(0,0,0);car.rotation.set(0,0,0);
+  return {draw,open(model=car){
+    scene.remove(subject);subject=model;
+    if(actor!==(model!==car)){angle=model===car?.73:.27;tilt=model===car?.166:.08}
+    actor=model!==car;
+    live=true;scene.add(subject);subject.visible=true;
+    subject.position.set(0,0,0);subject.rotation.set(0,0,0);
     draw();
-  },close(){live=false;scene.remove(car)},turn(dir){angle+=dir*Math.PI/6;draw()}};
+  },close(){live=false;scene.remove(subject)},view(rad){angle=rad;tilt=.107;draw()},turn(dir){angle+=dir*Math.PI/6;draw()}};
 }

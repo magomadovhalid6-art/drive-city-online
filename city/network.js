@@ -1,5 +1,7 @@
+import {driver,encodeAvatar,decodeAvatar} from './avatar.js';
+import {accessories} from './trim.js';
 import {$,copy} from './menu.js';
-import {districts} from './traffic.js?v=1.3';
+import {districts} from './traffic.js?v=1.4';
 import {catalog,defaults} from './profile.js';
 import {saloon,releaseObject} from './saloons.js';
 import {carTypes} from './vehicles.js';
@@ -7,30 +9,65 @@ import {model} from './assets.js';
 import {painted} from './materials.js';
 import * as T from '../vendor/three.js';
 
-export function online({p,scene,remotePriora,dressVehicle,getMap,start,toast,storage}){
+export function online({releaseInputs,p,scene,remotePriora,dressVehicle,getMap,start,toast,storage}){
   let peer,wire,own,live=false,last=0,slot=0,linkMap,loading=false;
   let direct=location.hostname.endsWith('github.io')||location.protocol==='file:';
   const cars=new Map(),history=new Map();
   const rtc=typeof window.RTCPeerConnection==='function';
   const status=msg=>$('linkStatus').textContent=msg;
+  const chat=$('chat'),box=$('chatBox'),messages=$('messages'),say=$('say');
+  let unread=0,sent=-Infinity;
+  function resetChat(){
+    box.close();messages.replaceChildren();say.value='';chat.hidden=true;
+    chat.textContent='Чат';unread=0;sent=-Infinity;
+  }
+  function line(name,text,mine){
+    if(!live||typeof text!=='string'||!text.trim())return;
+    const row=document.createElement('p'),who=document.createElement('strong');
+    who.textContent=(mine?'Ты':String(name||'Игрок').slice(0,18))+'  ';
+    row.append(who,document.createTextNode(text.slice(0,160)));
+    messages.append(row);
+    if(messages.children.length>60)messages.firstChild.remove();
+    messages.scrollTop=messages.scrollHeight;
+    if(!box.open&&!mine)chat.textContent='Чат · '+(++unread);
+  }
+  chat.onclick=()=>{
+    if(!live)return;
+    releaseInputs();unread=0;chat.textContent='Чат';
+    $('chatTitle').textContent=direct?'Чат с другом':'Чат · '+$('room').value.trim();
+    box.showModal();messages.scrollTop=messages.scrollHeight;say.focus();
+  };
+  $('chatForm').onsubmit=e=>{
+    e.preventDefault();
+    const text=say.value.trim(),now=performance.now();
+    if(!text||!live)return;
+    if(now-sent<700||wire.bufferedAmount>16384){say.placeholder='Подожди секунду';return}
+    try{
+      wire.send(JSON.stringify({type:'chat',text}));
+      if(direct)line(p.driver,text,true);
+      say.value='';sent=now;say.focus();
+    }catch{disconnected()}
+  };
   function title(){
     const label=live?'ОНЛАЙН · '+(cars.size+1):'НЕТ СВЯЗИ';
     if($('playerCount').textContent!==label)$('playerCount').textContent=label;
   }
   function drop(id){
     const c=cars.get(id);if(!c)return;
+    if(c.walker){scene.remove(c.walker.person);releaseObject(c.walker.person)}
+    if(c.trim)releaseObject(c.trim);
     scene.remove(c.group);if(c.custom)releaseObject(c.custom);
     if(c.shared)c.shared.traverse(part=>{if(part.isMesh)part.material.dispose()});
     c.tag.material.map.dispose();c.tag.material.dispose();cars.delete(id);
   }
   function clean(){for(const id of cars.keys())drop(id)}
   function close(){
-    live=false;loading=false;
+    resetChat();live=false;loading=false;
     const previous=wire;wire=null;previous?.close();peer?.close();peer=null;
     clean();slot=0;own=null;
   }
   function disconnected(){
-    const active=live;live=false;clean();title();
+    const active=live;resetChat();live=false;clean();title();
     if(active)toast('Связь прервалась. Можно продолжить поездку одному.');
     status('Нет соединения. Повтори попытку или выбери другой способ.');
     $('join').disabled=direct;
@@ -50,7 +87,10 @@ export function online({p,scene,remotePriora,dressVehicle,getMap,start,toast,sto
     if(Number.isInteger(s.paint))t.paint=s.paint&0xffffff;
     if(Number.isInteger(s.ink))t.ink=s.ink&0xffffff;
     if(Number.isInteger(s.vinyl)&&s.vinyl>=0&&s.vinyl<=4)t.vinyl=s.vinyl;
-    if(code==='bmw'||code==='benz'){
+    t.body=[1,2].includes(s.body)?s.body:0;
+    t.exhaust=[1,2].includes(s.exhaust)?s.exhaust:0;t.spoiler=s.spoiler===true;
+    c.trim=new T.Group();accessories(code,t,c.trim);group.add(c.trim);
+    if(entry.length||code==='bmw'||code==='benz'){
       c.custom=saloon(code,t,new Set());group.add(c.custom);
     }else{
       let mesh;
@@ -84,20 +124,43 @@ export function online({p,scene,remotePriora,dressVehicle,getMap,start,toast,sto
     for(const id of cars.keys())if(!seen.has(id))drop(id);
     title();
   }
-  function update(car,dt){
+  function update(car,dt,person){
     if(!live)return [];
+    chat.hidden=false;
     const now=performance.now();
     if(now-last>80&&wire.bufferedAmount<16384){
       last=now;const t=p.tunes[p.selected];
-      try{wire.send(JSON.stringify({type:'state',name:p.driver,driver:p.id,car:p.selected,paint:t.paint,ink:t.ink,
+      const foot=person.visible?{x:person.position.x,z:person.position.z,yaw:person.rotation.y%(2*Math.PI)}:null;
+      try{wire.send(JSON.stringify({type:'state',foot,avatar:encodeAvatar(p.avatar),exhaust:t.exhaust,body:t.body,spoiler:t.spoiler,name:p.driver,driver:p.id,car:p.selected,paint:t.paint,ink:t.ink,
         vinyl:t.vinyl,x:car.position.x,z:car.position.z,yaw:car.rotation.y%(Math.PI*2)}))}
       catch{disconnected();return []}
     }
     const dots=[];
-    for(const {group,s} of cars.values()){
+    for(const c of cars.values()){
+      const {group,s,tag}=c;
+      const here=person.visible?person.position:car.position;
+      group.visible=group.position.distanceToSquared(here)<230**2;
       const a=1-Math.exp(-dt*12),r=s.yaw-group.rotation.y;
       group.position.x+=(s.x-group.position.x)*a;group.position.z+=(s.z-group.position.z)*a;
-      group.rotation.y+=Math.atan2(Math.sin(r),Math.cos(r))*a;dots.push(group.position);
+      group.rotation.y+=Math.atan2(Math.sin(r),Math.cos(r))*a;
+      const f=s.foot;
+      if(f&&[f.x,f.z,f.yaw].every(n=>Number.isFinite(n)&&Math.abs(n)<2000)){
+        if(!c.walker){
+          c.walker=driver();c.walker.dress(decodeAvatar(typeof s.avatar==='string'?s.avatar:''));
+          c.phase=0;scene.add(c.walker.person);
+        }
+        const walker=c.walker.person;
+        if(tag.parent!==walker){walker.add(tag);walker.position.set(f.x,0,f.z)}
+        const dx=f.x-walker.position.x,dz=f.z-walker.position.z;
+        walker.position.x+=dx*a;walker.position.z+=dz*a;
+        walker.rotation.y=f.yaw;walker.visible=walker.position.distanceToSquared(here)<115**2;
+        c.phase+=Math.hypot(dx,dz)*a*3.2;
+        c.walker.walk(Math.hypot(dx,dz)>.055?.62*Math.sin(c.phase):0);
+        dots.push(walker.position);
+      }else{
+        if(c.walker){c.walker.person.visible=false;if(tag.parent!==group)group.add(tag)}
+        dots.push(group.position);
+      }
     }
     title();return dots;
   }
@@ -126,13 +189,13 @@ export function online({p,scene,remotePriora,dressVehicle,getMap,start,toast,sto
     ch.onclose=()=>{if(wire===ch)disconnected()};
     ch.onmessage=e=>{
       if(wire!==ch||typeof e.data!=='string'||e.data.length>950)return;
-      try{const msg=JSON.parse(e.data);if(msg.type==='state')receive([{...msg,id:'peer'}])}catch{}
+      try{const msg=JSON.parse(e.data);if(msg.type==='state')receive([{...msg,id:'peer'}]);else if(msg.type==='chat')line(cars.get('peer')?.s.name,msg.text,false)}catch{}
     };
   }
   function makePeer(host){
     close();loading=true;slot=host?0:1;$('outgoing').hidden=true;
     const pc=peer=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
-    if(host)channel(pc.createDataChannel('drive',{ordered:false,maxRetransmits:0}));
+    if(host)channel(pc.createDataChannel('drive',{ordered:false}));
     else pc.ondatachannel=e=>{if(peer===pc&&!wire)channel(e.channel)};
     pc.onconnectionstatechange=()=>{
       if(peer===pc&&pc.connectionState==='failed')disconnected();
@@ -205,7 +268,9 @@ export function online({p,scene,remotePriora,dressVehicle,getMap,start,toast,sto
       close();loading=true;status('Подключение…');
       const ws=wire=new WebSocket(url);
       const timer=setTimeout(()=>{if(wire===ws&&!live)ws.close()},9000);
-      ws.onclose=()=>{clearTimeout(timer);if(wire===ws){loading=false;disconnected()}};
+      ws.onclose=e=>{clearTimeout(timer);if(wire===ws){
+        loading=false;disconnected();if(e.reason==='full')status('Комната заполнена. Выбери другое название.');
+      }};
       ws.onmessage=e=>{
         if(wire!==ws||typeof e.data!=='string'||e.data.length>20000)return;
         let msg;try{msg=JSON.parse(e.data)}catch{return}
@@ -213,6 +278,7 @@ export function online({p,scene,remotePriora,dressVehicle,getMap,start,toast,sto
           clearTimeout(timer);live=true;loading=false;storage.setItem('dco_ws13',address);own=msg.id;
           slot=Number.isInteger(msg.slot)?msg.slot%12:0;start();
         }else if(msg?.type==='world'&&live)receive(msg.players);
+        else if(msg?.type==='chat'&&live)line(msg.name,msg.text,msg.id===own);
       };
     }catch{loading=false;status('Проверь адрес сервера. Для HTTPS нужен адрес wss://')}
   };

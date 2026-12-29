@@ -1,3 +1,9 @@
+import {instrumentPhoto} from './city/instruments.js';
+import {interior} from './city/interiors.js';
+import {dispatch} from './city/dispatch.js';
+import {driver} from './city/avatar.js';
+import {drive,chassis} from './city/handling.js';
+import {accessories} from './city/trim.js';
 import {studio} from "./city/studio.js";
 import {catalog as vehicleCatalog, readProfile, earn, performanceFor} from "./city/profile.js";
 import {online} from "./city/network.js";
@@ -7,12 +13,12 @@ import {createMenu,$,fmt} from "./city/menu.js";
 import * as THREE from "./vendor/three.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { DRACOLoader } from "./vendor/loaders/DRACOLoader.js";
-import { buildCity } from "./city/world.js?v=1.3";
-import { createTraffic, districts, lane } from "./city/traffic.js?v=1.3";
+import { buildCity } from "./city/world.js?v=1.4";
+import { createTraffic, districts, lane } from "./city/traffic.js?v=1.4";
 import { model as cityModel } from "./city/assets.js";
 import { halo } from "./city/materials.js";
 import { vehicleFactory,carTypes } from "./city/vehicles.js";
-import { drawMap } from "./city/navigation.js?v=1.3";
+import { drawMap } from "./city/navigation.js?v=1.4";
 // DRIVE CITY ONLINE
 const mount = document.getElementById("game");
 if (!mount) throw new Error("Не найден элемент #game");
@@ -72,12 +78,26 @@ function setTimeMode(mode) {
   });
   showToast(night ? "НОЧЬ В ГОРОДЕ" : "ДЕНЬ В ГОРОДЕ");
 }
+let pixelCeiling=1,seconds=0,frames=0;
+function adaptMobile(dt){
+  if(!touchScreen||dt<=0||document.hidden)return;
+  seconds+=dt;frames++;
+  if(seconds<2.5||frames<12)return;
+  const fps=frames/seconds,scale=renderer.getPixelRatio();
+  const next=Math.min(pixelCeiling,Math.max(.71,scale+(fps<26?-.105:fps>46?.055:0)));
+  if(Math.abs(scale-next)>.03)renderer.setPixelRatio(next);
+  seconds=frames=0;
+}
 function setGraphicsQuality(level) {
   graphicsQuality = ["low", "medium", "high"].includes(level) ? level : "medium";
   const limits = { low: .9, medium: 1.1, high: touchScreen?1.32:1.5 };
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, limits[graphicsQuality]));
+  pixelCeiling=Math.min(window.devicePixelRatio||1,limits[graphicsQuality]);
+  storage.setItem('dco_quality',graphicsQuality);renderer.setPixelRatio(pixelCeiling);
   renderer.shadowMap.enabled = graphicsQuality !== "low";
-  sun.shadow.mapSize.set(1024, 1024);
+  const resolution=graphicsQuality==='high'?1024:512;
+  if(sun.shadow.mapSize.x!==resolution){
+    sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(resolution,resolution);
+  }
   sun.shadow.needsUpdate = true;
   renderer.setSize(window.innerWidth, window.innerHeight);
   document.querySelectorAll("[data-quality]").forEach((button) => {
@@ -91,7 +111,7 @@ document.querySelectorAll("[data-quality]").forEach((button) => button.addEventL
 // ЗВУК ДВИГАТЕЛЯ: запускается только после нажатия пользователя (ограничение iOS).
 let audioContext = null;
 let engineOscillator = null;
-let engineGain = null;
+let engineGain = null, engineFilter;
 let soundEnabled = true;
 function startEngineAudio() {
   if (!soundEnabled || engineOscillator) return;
@@ -101,7 +121,7 @@ function startEngineAudio() {
     audioContext = new AudioContextClass();
     engineOscillator = audioContext.createOscillator();
     engineGain = audioContext.createGain();
-    const filter = audioContext.createBiquadFilter();
+    const filter = engineFilter = audioContext.createBiquadFilter();
     engineOscillator.type = "sawtooth";
     engineOscillator.frequency.value = 58;
     filter.type = "lowpass";
@@ -124,7 +144,6 @@ if (soundToggle) soundToggle.addEventListener("click", () => {
 });
 
 const clock = new THREE.Clock();
-const colliders = [];
 let trafficSim;
 let traffic = [];
 let world;
@@ -137,81 +156,11 @@ const loader = new GLTFLoader();
 loader.setDRACOLoader(dracoLoader);
 
 
-function box(w, h, d, material, x, y, z, parent = scene) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(w, h, d), material
-  );
-  mesh.position.set(x, y, z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
-
-
-// ИГРОВАЯ МАШИНА
-const activeCar = new THREE.Group();
+const activeCar=new THREE.Group();
 scene.add(activeCar);
-
-
-activeCar.position.set(0, 0, 0);
-
-
-// ПРОЦЕДУРНЫЙ ИНТЕРЬЕР PRIORA: ТОРПЕДО, ПРИБОРЫ, РУЛЬ И СИДЕНЬЯ
-function addPrioraInterior() {
-  const cabin = new THREE.Group();
-  const dashMat = new THREE.MeshStandardMaterial({ color: 0x171b1e, roughness: 0.82 });
-  const softMat = new THREE.MeshStandardMaterial({ color: 0x292f33, roughness: 0.9 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0x737d82, metalness: 0.72, roughness: 0.28 });
-  const screenMat = new THREE.MeshStandardMaterial({ color: 0x07151b, emissive: 0x12313a, emissiveIntensity: 0.65 });
-  const seatMat = new THREE.MeshStandardMaterial({ color: 0x111416, roughness: 0.96 });
-  box(3.8, 1.10, 0.84, dashMat, 0, 0.53, 1.47, cabin);
-  box(3.8, 0.09, 0.79, softMat, 0, 1.12, 1.39, cabin);
-  box(0.36, 0.17, 0.055, screenMat, -0.09, 1.02, .986, cabin);
-  box(0.34, 0.17, 0.045, trimMat, 0, 0.91, 1.08, cabin);
-  for (const x of [0.29, 0.52]) {
-    const gauge = new THREE.Mesh(new THREE.CylinderGeometry(0.105,0.105,0.025,24), screenMat);
-    gauge.rotation.x = Math.PI / 2;
-    gauge.position.set(x, 1.105, .98);
-    cabin.add(gauge);
-  }
-  // Центральная консоль и тоннель коробки передач
-  box(0.5, 0.38, 1.05, softMat, 0.12, 0.72, 0.55, cabin);
-  box(0.42, 0.06, 0.38, trimMat, 0.12, 0.94, 0.53, cabin);
-  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.09,16,12), trimMat);
-  knob.position.set(0.12, 1.04, 0.38);
-  cabin.add(knob);
-  // Руль водителя слева, его плоскость обращена к водителю
-  const steering=new THREE.Group();
-  steering.name="cockpit-wheel";
-  steering.position.set(.4,1.04,.84);
-  cabin.add(steering);
-  steering.add(new THREE.Mesh(new THREE.TorusGeometry(.222,.029,10,40),softMat));
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(.086,.086,.055,24), trimMat);
-  hub.rotation.x = Math.PI / 2;
-  steering.add(hub);
-  for(const angle of [Math.PI,1.35,-1.35]){
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(.036,.203,.032),trimMat);
-    spoke.rotation.z=angle;
-    spoke.position.set(-Math.sin(angle)*.12,Math.cos(angle)*.12,0);
-    steering.add(spoke);
-  }
-  // Передние кресла и подголовники
-  for (const x of [-0.58,0.58]) {
-    box(0.72,0.78,0.62,seatMat,x,0.82,-0.72,cabin);
-    box(0.58,0.34,0.24,seatMat,x,1.38,-0.88,cabin);
-  }
-  // Стойки лобового стекла внутри салона
-  for (const x of [-0.92,0.92]) {
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.07,1.06,0.09), softMat);
-    pillar.position.set(x*1.19,1.63,.83);
-    pillar.rotation.x = -0.22;
-    cabin.add(pillar);
-  }
-  cabin.name="cockpit";
-  cabin.visible=false;
-  activeCar.add(cabin);
-}
+const cockpit=new THREE.Group();
+activeCar.add(cockpit);cockpit.visible=false;
+let cabinView;
 
 // ЗАГРУЗКА НАСТОЯЩЕЙ МОДЕЛИ PRIORА
 async function prioraSource(){
@@ -260,9 +209,6 @@ function createPriora(source,finish,lamps){
   return root;
 }
 
-// Интерьер устанавливается внутри машины и виден при переключении на камеру водителя.
-addPrioraInterior();
-
 const contact = new THREE.Mesh(fleet.unit,fleet.shadow);
 contact.scale.set(3.6,1,7.1);
 contact.position.y=.057;
@@ -286,8 +232,8 @@ const tailSprites=[-1,1].map(sign=>{
 function updateTailLights(braking){
   const lit=braking||headlightsOn;
   tailPool.visible=lit;
-  tailPool.position.y=.064-activeCar.position.y;
-  lowBeam.position.y=.046-activeCar.position.y;
+  tailPool.position.y=.064;
+  lowBeam.position.y=.046;
   tailPool.material.opacity=braking?.39:.17;
   for(const mat of rearLamps)mat.emissiveIntensity=braking?6:headlightsOn?2.7:.24;
   for(const s of tailSprites){
@@ -295,43 +241,25 @@ function updateTailLights(braking){
     s.material.opacity=braking?.84:.4;
   }
 }
-const cockpit=activeCar.getObjectByName("cockpit");
+
 function showCockpit() {
   cockpit.visible=playerMode==="car" && cameraMode==="first";
+  if(cockpit.visible&&!cabinView){
+    cabinView=interior(p.selected,tuningState.paint);
+    cockpit.add(cabinView.cabin);
+  }
+  damageGroup.visible=!cockpit.visible;
   if(currentPlayerModel) currentPlayerModel.visible=!cockpit.visible;
 
   tuningParts.visible=!cockpit.visible;
 }
 // ПЕРСОНАЖ
-// УПРАВЛЯЕМЫЙ ПЕРСОНАЖ: полноценный силуэт с анимируемыми руками и ногами.
-const person = new THREE.Group();
-const skin = new THREE.MeshStandardMaterial({ color: 0xc58d68, roughness: .78 });
-const clothes = new THREE.MeshStandardMaterial({ color: 0x263d80, roughness: .86 });
-const pants = new THREE.MeshStandardMaterial({ color: 0x202a36, roughness: .92 });
-const shoes = new THREE.MeshStandardMaterial({ color: 0x111416, roughness: .85 });
-const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.34,.62,5,10),clothes);
-torso.position.y=1.22;person.add(torso);
-const head = new THREE.Mesh(new THREE.SphereGeometry(.235,18,16),skin);
-head.position.y=1.91;person.add(head);
-const hair = new THREE.Mesh(new THREE.SphereGeometry(.24,16,10,0,Math.PI*2,0,Math.PI*.48),new THREE.MeshStandardMaterial({color:0x25201c,roughness:1}));
-hair.position.y=2.02;person.add(hair);
-const personRig={leftArm:new THREE.Group(),rightArm:new THREE.Group(),leftLeg:new THREE.Group(),rightLeg:new THREE.Group()};
-for(const [key,x,y,mat,len] of [
- ["leftArm",-.43,1.48,clothes,.66],["rightArm",.43,1.48,clothes,.66],
- ["leftLeg",-.18,.72,pants,.78],["rightLeg",.18,.72,pants,.78]
-]){
- const pivot=personRig[key];pivot.position.set(x,y,0);
- const limb=new THREE.Mesh(new THREE.CapsuleGeometry(key.includes("Arm")?.105:.13,len*.42,4,8),mat);
- limb.position.y=-len*.34;pivot.add(limb);
- if(key.includes("Arm")){const hand=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),skin);hand.position.y=-len*.78;pivot.add(hand);}
- else{const shoe=new THREE.Mesh(new THREE.BoxGeometry(.27,.13,.42),shoes);shoe.position.set(0,-len*.78,.09);pivot.add(shoe);}
- person.add(pivot);
-}
-person.position.set(0,0,0);person.visible=false;scene.add(person);
+const avatar=driver(),person=avatar.person;
+person.visible=false;scene.add(person);
 const personCollider={x:9999,z:9999,radius:.52};
 let playerMode="car",walkPhase=0;
 function blockedOnFoot(x,z){
- for(const c of colliders)if(Math.abs(x-c.x)<c.halfX+.35&&Math.abs(z-c.z)<c.halfZ+.35)return true;
+ for(const c of world.nearby(x,z))if(Math.abs(x-c.x)<c.halfX+.35&&Math.abs(z-c.z)<c.halfZ+.35)return true;
  for(const t of traffic)if(Math.hypot(x-t.x,z-t.z)<2.1)return true;
  if(Math.hypot(x-activeCar.position.x,z-activeCar.position.z)<2.45)return true;
  return false;
@@ -347,7 +275,7 @@ function spawnSmokePuff(){
  scene.add(puff);smokePuffs.push({mesh:puff,life:1.45,max:1.45});
 }
 function showCrashDamage(impactSpeed){
- const rear=speed<0,z=rear?-2.25:2.25;
+ const rear=gearMode==="R",z=rear?-2.25:2.25;
  const dark=new THREE.MeshStandardMaterial({color:0x171b1d,metalness:.45,roughness:.72});
  const metal=new THREE.MeshStandardMaterial({color:0x596168,metalness:.72,roughness:.42});
  const dent=new THREE.Mesh(new THREE.BoxGeometry(.72,.18,.09),dark);
@@ -363,7 +291,7 @@ function showCrashDamage(impactSpeed){
 function blocked(x, z) {
   const carRadius = 1.55;
 
-  for (const c of colliders) {
+  for (const c of world.nearby(x,z)) {
     if (
       Math.abs(x - c.x) < c.halfX + carRadius &&
       Math.abs(z - c.z) < c.halfZ + carRadius
@@ -444,9 +372,11 @@ function dressVehicle(mesh,height,finish){
   vinyl(mesh.material,finish,new THREE.Matrix4(),true);
 }
 async function loadSelectedVehicle(id){
+  cabinView?.dispose();cabinView=null;
   tuningState=p.tunes[id];
   const token=++vehicleLoadToken;
   const entry=vehicleCatalog[id];
+  activeCar.userData.high=id==="niva"||id==="g63";
   const type=carTypes[entry.type];
   rearLamps.clear();
   if(currentPlayerModel){
@@ -456,7 +386,7 @@ async function loadSelectedVehicle(id){
     currentPlayerModel=null;
   }
   try{
-    if(id==="bmw"||id==="benz"){
+    if(entry.length||id==="bmw"||id==="benz"){
       currentPlayerModel=saloon(id,tuningState,rearLamps);
     }else if(id==="priora"){
       prioraCache??=prioraSource();
@@ -471,9 +401,9 @@ async function loadSelectedVehicle(id){
       dressVehicle(currentPlayerModel,data.size.y,tuningState);
     }
     activeCar.add(currentPlayerModel);
-    const [width,y,z]=id==="priora"?[.69,.78,2.21]:type?.tail||[.68,.88,2.50];
+    const [width,y,z]=id==="priora"?[.69,.78,2.21]:entry.length?[.68,id==="g63"?.53:.88,entry.length*.51]:type?.tail||[.68,.88,2.53];
     for(const s of tailSprites)s.position.set(Math.sign(s.position.x)*width,y,-z);
-    showCockpit();rebuildTuning();
+    showCockpit();rebuildTuning(id);
     if(!started){tailPool.visible=false;for(const sprite of tailSprites)sprite.visible=false}
     garage.draw();
     return true;
@@ -490,6 +420,7 @@ async function loadSelectedVehicle(id){
 // УПРАВЛЕНИЕ: РУЛЬ, ПЕДАЛИ И МЕХАНИЧЕСКИЙ СЕЛЕКТОР D/R/N
 const keys = { gas: false, brake: false, handbrake: false, left: false, right: false };
 let wheelSteerInput = 0;
+const dynamics=chassis();
 let speed = 0;
 let heading = 0;
 let gearMode = "D";
@@ -502,10 +433,10 @@ function bindButton(id, key) {
   if (!el) return;
   el.addEventListener("pointerdown", (e) => {
     e.preventDefault();
-    keys[key] = true;
+    keys[key] = true;el.classList.add("held");
     el.setPointerCapture?.(e.pointerId);
   });
-  const release = () => { keys[key] = false; };
+  const release = () => { keys[key] = false;el.classList.remove("held"); };
   for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(event, release);
 }
 bindButton("gasBtn", "gas");
@@ -520,42 +451,37 @@ bindButton("walkRightBtn","right");
 
 // СЕНСОРНЫЙ РУЛЬ: плавное управление поворотом пальцем на экране iPhone.
 const steeringWheel = document.getElementById("steeringWheel");
-if (steeringWheel) {
-  let wheelPointerId = null;
-  let wheelStartX = 0;
-  let wheelValue = 0;
-  const setWheel = (value) => {
-    wheelValue = Math.max(-1, Math.min(1, value));
-    wheelSteerInput = wheelValue;
-    keys.left = wheelValue < -0.12;
-    keys.right = wheelValue > 0.12;
-    steeringWheel.style.setProperty("--wheel-angle", (wheelValue * 125) + "deg");
-    steeringWheel.setAttribute("aria-valuenow", String(Math.round(wheelValue * 100)));
-  };
-  steeringWheel.addEventListener("pointerdown", (event) => {
-    event.preventDefault();
-    wheelPointerId = event.pointerId;
-    wheelStartX = event.clientX;
-    steeringWheel.setPointerCapture?.(event.pointerId);
-    setWheel(0);
-  });
-  steeringWheel.addEventListener("pointermove", (event) => {
-    if (event.pointerId !== wheelPointerId) return;
-    event.preventDefault();
-    setWheel((event.clientX - wheelStartX) / 58);
-  });
-  const releaseWheel = (event) => {
-    if (event.pointerId !== wheelPointerId) return;
-    wheelPointerId = null;
-    setWheel(0);
-  };
-  ["pointerup","pointercancel","lostpointercapture"].forEach((name) => steeringWheel.addEventListener(name, releaseWheel));
-  steeringWheel.addEventListener("keydown", (event) => {
-    if (event.key === "ArrowLeft") setWheel(-1);
-    if (event.key === "ArrowRight") setWheel(1);
-    if (event.key === "Enter" || event.key === " ") setWheel(0);
-  });
+let wheelDrag=null;
+function setWheel(value){
+  wheelSteerInput=THREE.MathUtils.clamp(value,-1,1);
+  steeringWheel.style.setProperty('--wheel-angle',wheelSteerInput*132+'deg');
+  steeringWheel.setAttribute('aria-valuenow',Math.round(wheelSteerInput*100));
 }
+function centerWheel(){
+  wheelDrag=null;steeringWheel.classList.remove('dragging');setWheel(0);
+}
+steeringWheel.onpointerdown=e=>{
+  if(wheelDrag)return;
+  e.preventDefault();
+  const r=steeringWheel.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  wheelDrag={id:e.pointerId,x,y,start:e.clientX,radius:r.width/2,angle:Math.atan2(e.clientY-y,e.clientX-x),
+    linear:Math.hypot(e.clientX-x,e.clientY-y)<r.width*.255};
+  steeringWheel.setPointerCapture(e.pointerId);steeringWheel.classList.add('dragging');
+};
+steeringWheel.onpointermove=e=>{
+  const d=wheelDrag;if(!d||e.pointerId!==d.id)return;
+  if(d.linear){setWheel((e.clientX-d.start)/d.radius);return}
+  const angle=Math.atan2(e.clientY-d.y,e.clientX-d.x),delta=angle-d.angle;
+  d.angle=angle;
+  setWheel(wheelSteerInput+Math.atan2(Math.sin(delta),Math.cos(delta))/2.304);
+};
+steeringWheel.onpointerup=steeringWheel.onpointercancel=steeringWheel.onlostpointercapture=e=>{
+  if(e.pointerId===wheelDrag?.id)centerWheel();
+};
+steeringWheel.onkeydown=e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight')setWheel(e.key==='ArrowLeft'?-1:1);
+};
+steeringWheel.onkeyup=steeringWheel.onblur=centerWheel;
 
 const gearButtons = document.querySelectorAll("[data-gear]");
 gearButtons.forEach((button) => button.addEventListener("click", () => {
@@ -563,12 +489,13 @@ gearButtons.forEach((button) => button.addEventListener("click", () => {
   gearButtons.forEach((b) => b.classList.toggle("active", b === button));
   const gearLabel = document.getElementById("gear");
   if (gearLabel) gearLabel.textContent = gearMode;
-  if (gearMode !== "D" && gearMode !== "R") speed = 0;
+
   showToast("ПЕРЕДАЧА: " + gearMode);
 }));
 
 window.addEventListener("keydown", (e) => {
-  if(!started || e.target.tagName==="INPUT")return;
+  if(!started||e.target.tagName==='INPUT'||document.querySelector('dialog[open]'))return;
+  if(e.code==='Space'){e.preventDefault();keys.handbrake=true}
   if (e.key === "ArrowUp" || e.code === "KeyW") keys.gas = true;
   if (e.key === "ArrowDown" || e.code === "KeyS") keys.brake = true;
   if (e.key === "ArrowLeft" || e.code === "KeyA") keys.left = true;
@@ -576,6 +503,7 @@ window.addEventListener("keydown", (e) => {
 });
 
 window.addEventListener("keyup", (e) => {
+  if(e.code==='Space')keys.handbrake=false;
   if (e.key === "ArrowUp" || e.code === "KeyW") keys.gas = false;
   if (e.key === "ArrowDown" || e.code === "KeyS") keys.brake = false;
   if (e.key === "ArrowLeft" || e.code === "KeyA") keys.left = false;
@@ -588,7 +516,10 @@ if(exitCarBtn)exitCarBtn.addEventListener("click",()=>{
  if(playerMode==="car"){
   if(Math.abs(speed)>0.8){showToast("ОСТАНОВИСЬ, ЧТОБЫ ВЫЙТИ");return;}
   const sideX=Math.cos(heading),sideZ=-Math.sin(heading);
-  person.position.set(activeCar.position.x+sideX*2.7,0,activeCar.position.z+sideZ*2.7);
+  const offset=[2.7,-2.7].find(d=>!blockedOnFoot(activeCar.position.x+sideX*d,activeCar.position.z+sideZ*d));
+  if(!offset){showToast('Нет места у дверей');return}
+  Object.assign(dynamics,chassis());
+  person.position.set(activeCar.position.x+sideX*offset,0,activeCar.position.z+sideZ*offset);
   person.rotation.y=heading;person.visible=true;playerMode="walk";
   personCollider.x=person.position.x;personCollider.z=person.position.z;
   document.body.classList.add("on-foot");exitCarBtn.textContent="СЕСТЬ В АВТО";
@@ -599,7 +530,7 @@ if(exitCarBtn)exitCarBtn.addEventListener("click",()=>{
   document.body.classList.remove("on-foot");exitCarBtn.textContent="ВЫЙТИ ИЗ АВТО";
   heading=activeCar.rotation.y;cameraMode="third";cameraBtn.textContent="КАМЕРА";showToast("ТЫ СЕЛ В АВТОМОБИЛЬ");
  }
- showCockpit();
+ resetView();showCockpit();
 });
 let selectedMode='single';
 function selectMode(mode){
@@ -610,30 +541,37 @@ function selectMode(mode){
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>selectMode(b.dataset.mode));
 const tuningParts = new THREE.Group();
 activeCar.add(tuningParts);
-function rebuildTuning() {
-  tuningParts.children.forEach(n=>{n.geometry.dispose();n.material.dispose()});
+function rebuildTuning(id){
+  releaseObject(tuningParts);
   tuningParts.clear();
-  const carbon = new THREE.MeshStandardMaterial({ color: 0x101417, metalness: .72, roughness: .28 });
-  if (tuningState.spoiler) {
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(1.65,.10,.34), carbon);
-    wing.position.set(0,1.52,-2.02);
-    tuningParts.add(wing);
-    for (const x of [-.58,.58]) {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(.09,.28,.09), carbon);
-      leg.position.set(x,1.38,-1.92);
-      tuningParts.add(leg);
-    }
+  accessories(id,tuningState,tuningParts);
+  suspend(chassis(),0);
+}
+function suspend(q,along){
+  const wheels=currentPlayerModel.userData.wheels;
+  const lower=tuningState.ride==='low'?(wheels?.045:.018):0;
+  const roll=q.roll*(wheels?1:.36),pitch=q.pitch*(wheels?1:.36);
+  activeCar.position.y=q.bounce;
+  for(const group of [currentPlayerModel,tuningParts]){
+    group.position.y=-lower;
+    group.rotation.set(pitch,0,roll,'ZXY');
   }
-  activeCar.position.y = tuningState.ride==="low" ? -.068 : 0;
-  contact.position.y=.057-activeCar.position.y;
+  for(const node of wheels||[]){
+    node.rotation.order='YXZ';
+    node.rotation.x+=along/node.userData.radius;
+    if(node.position.z>0)node.rotation.y=-q.steer*.37;
+    node.position.y=node.userData.radius+lower+Math.max(-.079,Math.min(.079,
+      pitch*node.position.z*currentPlayerModel.scale.z-roll*node.position.x));
+  }
+  contact.position.y=.057;
 }
 const playBtn=$("playBtn");
 const garage=studio(renderer,activeCar,$('turntable'));
 
 function releaseInputs(){
   for(const key in keys) keys[key]=false;
-  wheelSteerInput=0;
-  steeringWheel.style.setProperty("--wheel-angle","0deg");
+  centerWheel();orbitDrag=null;
+  document.querySelectorAll('.held').forEach(el=>el.classList.remove('held'));
 }
 window.addEventListener("blur",releaseInputs);
 document.addEventListener("visibilitychange",releaseInputs);
@@ -641,6 +579,7 @@ document.getElementById("backBtn").addEventListener("click",()=>{
   if(!started)return;
   if(headlightsOn)lightsControlBtn.click();
   started=false;
+  if(touchScreen)renderer.setPixelRatio(pixelCeiling);
   cancelAnimationFrame(frameId);
   releaseInputs();
   if(engineGain)engineGain.gain.setValueAtTime(0,audioContext.currentTime);
@@ -659,29 +598,46 @@ document.getElementById("backBtn").addEventListener("click",()=>{
   gearMode="D";gearButtons.forEach(b=>b.classList.toggle("active",b.dataset.gear==="D"));
   cameraMode="third";cameraBtn.textContent="КАМЕРА";
   showCockpit();
-  network.close();saveProgress();closeWorldMap.click();
+  work.clear();network.close();saveProgress();closeWorldMap.click();
   ui.go('home');
   ++vehicleLoadToken;
 });
 window.addEventListener("keydown",e=>{
-  if(!started || e.repeat)return;
+  if(!started||e.repeat||e.target.tagName==='INPUT'||document.querySelector('dialog[open]'))return;
+  if(e.code==='KeyT'&&!$('chat').hidden){e.preventDefault();$('chat').click()}
   if(e.key==="Escape" && worldMapOverlay.classList.contains("open"))closeWorldMap.click();
   else if(e.code==="KeyC")cameraBtn.click();
   else if(e.code==="KeyM")(worldMapOverlay.classList.contains("open")?closeWorldMap:miniMapBtn).click();
 });
 
 // Перетаскивание свободной части экрана поворачивает камеру вокруг машины.
-let orbitDrag=null,orbitYaw=0,orbitPitch=0;
+let orbitDrag=null,orbitYaw=0,orbitPitch=0,previousTap=null;
+function resetView(){
+  orbitDrag=previousTap=null;orbitYaw=orbitPitch=0;
+}
+canvas3D.style.touchAction='none';
 canvas3D.onpointerdown=e=>{
-  if(!started||cameraMode!=='third'||playerMode!=='car')return;
-  orbitDrag=[e.clientX,e.clientY,orbitYaw,orbitPitch];canvas3D.setPointerCapture(e.pointerId);
+  if(!started||orbitDrag)return;
+  const x=e.clientX,y=e.clientY;
+  orbitDrag={id:e.pointerId,x,y,yaw:orbitYaw,pitch:orbitPitch,time:performance.now()};
+  canvas3D.setPointerCapture(e.pointerId);
 };
 canvas3D.onpointermove=e=>{
-  if(!orbitDrag)return;
-  orbitYaw=orbitDrag[2]+(e.clientX-orbitDrag[0])*.008;
-  orbitPitch=THREE.MathUtils.clamp(orbitDrag[3]+(e.clientY-orbitDrag[1])*.006,-.29,.82);
+  const d=orbitDrag;if(!d||d.id!==e.pointerId)return;
+  const dx=(e.clientX-d.x)/innerWidth,dy=(e.clientY-d.y)/innerHeight;
+  const inside=cockpit.visible;
+  orbitYaw=inside?THREE.MathUtils.clamp(d.yaw-dx*3.9,-1.43,1.43):d.yaw-dx*5.5;
+  orbitPitch=THREE.MathUtils.clamp(d.pitch+dy*1.45,inside?-.57:-.26,inside?.48:.91);
 };
-canvas3D.onpointerup=canvas3D.onpointercancel=()=>orbitDrag=null;
+canvas3D.onpointerup=e=>{
+  const d=orbitDrag;if(!d||e.pointerId!==d.id)return;
+  if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<10&&performance.now()-d.time<280){
+    if(previousTap&&d.time-previousTap.time<370&&Math.hypot(d.x-previousTap.x,d.y-previousTap.y)<45)resetView();
+    else previousTap=d;
+  }
+  orbitDrag=null;
+};
+canvas3D.onpointercancel=canvas3D.onlostpointercapture=e=>{if(e.pointerId===orbitDrag?.id)orbitDrag=null};
 
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function phase(percent,label){
@@ -697,25 +653,25 @@ async function startTrip(){
   const theme=districts[selectedMap],began=performance.now();
   $('loadTitle').textContent=theme.label;
 
-  $('loadArt').style.backgroundImage=getComputedStyle(document.querySelector('[data-map="'+selectedMap+'"] div')).backgroundImage;
-  $('loadArt').style.backgroundSize='100% 100%,300% auto';
-  $('loadArt').style.backgroundPosition=({moscow:0,grozny:50,dubai:100})[selectedMap]+'% 44%';
   phase(6,'Подготавливаем автомобиль');
   try{
     startEngineAudio();if(engineGain)engineGain.gain.setValueAtTime(0,audioContext.currentTime);
-    await wait(85);garage.close();scene.add(activeCar);
+    await wait(85);garage.close();scene.add(activeCar,person);
+    avatar.dress(p.avatar);avatar.walk(0);person.visible=false;
     if(!await loadSelectedVehicle(p.selected))throw Error('Не удалось загрузить автомобиль');
+    Object.assign(dynamics,chassis());
     driveStats=performanceFor(p.selected,tuningState);
     phase(28,'Строим улицы и набережные');await wait(95);
     if(world?.id!==selectedMap){
-      world?.dispose();world=null;colliders.length=0;
-      world=buildCity(scene,colliders,sun,selectedMap);
+      world?.dispose();world=null;
+      world=buildCity(scene,sun,selectedMap);
     }
     phase(54,'Загружаем здания и транспорт');await Promise.all([world.ready,readyForStreet,wait(100)]);
     if(modeOnline&&!network.ready)throw Error('Соединение прервано. Подключись ещё раз.');
     releaseInputs();applyMap(selectedMap);
     trafficSim=createTraffic(modeOnline?0:density,theme.x,281,theme.grid);
     traffic=trafficSim.cars;world.players=[];
+    work.start(world,()=>person.visible?person.position:activeCar.position);
     if(modeOnline){
       const slot=network.slot;
       activeCar.position.x=slot%2?lane:-lane;
@@ -727,6 +683,7 @@ async function startTrip(){
     $('playerCount').textContent=modeOnline?'ОНЛАЙН':'';
     $('playerHudName').textContent=p.driver.toUpperCase().slice(0,18);
     $('tripCash').textContent=fmt(p.cash);
+    instrumentPhoto(renderer,activeCar,$('dashCar'));
     phase(81,'Настраиваем свет и камеру');await wait(85);
     if(timeMode==='night'&&!headlightsOn)lightsControlBtn.click();
     updateTailLights(false);
@@ -750,7 +707,7 @@ let lastMapUpdate=0;
 function refreshCityMaps(force=false) {
   if(!world)return;
   const now=performance.now();
-  if(!force && now-lastMapUpdate<100)return;
+  if(!force && now-lastMapUpdate<(graphicsQuality==='low'?200:115))return;
   lastMapUpdate=now;
   const foot=playerMode==="walk";
   const position=foot ? person.position : activeCar.position;
@@ -778,11 +735,15 @@ if (worldMapOverlay) worldMapOverlay.addEventListener("click", (event) => {
 // ИНТЕРФЕЙС
 function updateHUD() {
   const speedEl = document.getElementById("speed");
-  if (speedEl) speedEl.textContent = Math.round(Math.abs(speed) * 3.6);
+  const kmh=String(Math.round(Math.abs(speed)*3.6));
+  if(speedEl.textContent!==kmh)speedEl.textContent=kmh;
   const speedFill = document.getElementById("speedFill");
   if (speedFill) speedFill.style.width = Math.min(100, Math.abs(speed) / (driveStats.max/3.6) * 100) + "%";
   const gearEl = document.getElementById("gear");
-  if (gearEl) gearEl.textContent = gearMode;
+  if (gearEl.textContent!==gearMode)gearEl.textContent=gearMode;
+  const drift=playerMode==='car'&&speed>5&&dynamics.slip>11;
+  $('drift').hidden=!drift;
+  if(drift)$('drift').textContent='ДРИФТ  '+Math.round(dynamics.slip)+'°';
   refreshCityMaps();
 
 }
@@ -812,7 +773,7 @@ function updateLighting() {
 function applyMap(id) {
   selectedMap=id;
   const city=districts[id];
-  activeCar.position.set(city.x-lane,tuningState.ride==="low"?-.068:0,-48);
+  activeCar.position.set(city.x-lane,0,-48);
   contact.position.y=.057-activeCar.position.y;
   document.querySelectorAll("[data-map]").forEach(b=>b.classList.toggle("selected",b.dataset.map===id));
   document.getElementById("assetStatus").textContent=city.label+"   /   "+vehicleCatalog[p.selected].name;
@@ -855,7 +816,7 @@ let weatherPoints = null;
 let weatherPositions = null;
 let weatherSpeeds = null;
 function createWeatherParticles() {
-  const count = 520;
+  const count = touchScreen?270:520;
   const geometry = new THREE.BufferGeometry();
   weatherPositions = new Float32Array(count * 3);
   weatherSpeeds = new Float32Array(count);
@@ -908,7 +869,7 @@ function updateWeather(dt) {
 const cameraBtn = document.getElementById("cameraBtn");
 if (cameraBtn) cameraBtn.addEventListener("click", () => {
   if(playerMode!=="car")return;
-  cameraMode = cameraMode === "third" ? "first" : "third";
+  resetView();cameraMode = cameraMode === "third" ? "first" : "third";
   showCockpit();
   cameraBtn.textContent = cameraMode === "first" ? "1-Е ЛИЦО" : "3-Е ЛИЦО";
   showToast(cameraMode === "first" ? "КАМЕРА ИЗ САЛОНА" : "КАМЕРА СНАРУЖИ");
@@ -947,12 +908,15 @@ let frameId;
 function animate() {
   if(!started) return;
   frameId=requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.1);
+  const elapsed=clock.getDelta();adaptMobile(elapsed);
+  const dt=Math.min(elapsed,.1);
   trafficSim.update(dt,activeCar.position,playerMode==="walk"?person.position:null);
 
   if (started) {
     if (engineOscillator && audioContext && engineGain) {
-      engineOscillator.frequency.setTargetAtTime(54 + Math.abs(speed) * 4.1, audioContext.currentTime, 0.06);
+      const exhaust=tuningState.exhaust, rev=Math.abs(speed)%15;
+      engineFilter.frequency.setTargetAtTime(320+exhaust*185+(keys.gas?225:0)+rev*12,audioContext.currentTime,.12);
+      engineOscillator.frequency.setTargetAtTime(53-6*exhaust+rev*6.3+Math.min(44,Math.abs(speed)*2.2)+(keys.gas?21:0), audioContext.currentTime, 0.06);
       engineGain.gain.setTargetAtTime(soundEnabled ? 0.012 + Math.min(Math.abs(speed) / 32, 1) * 0.018 : 0, audioContext.currentTime, 0.08);
     }
     updateWeather(dt);
@@ -971,36 +935,23 @@ function animate() {
       personCollider.x=person.position.x;personCollider.z=person.position.z;
       walkPhase+=Math.abs(walkDistance)*3.2;
       const swing=Math.sin(walkPhase)*.62*Math.abs(walkDirection);
-      personRig.leftArm.rotation.x=swing;personRig.rightArm.rotation.x=-swing;
-      personRig.leftLeg.rotation.x=-swing;personRig.rightLeg.rotation.x=swing;
-      const footCamera=new THREE.Vector3(person.position.x-Math.sin(heading)*6.2,3.2,person.position.z-Math.cos(heading)*6.2);
+      avatar.walk(swing);
+      const az=heading+orbitYaw,d=6.2*Math.cos(orbitPitch);
+      const footCamera=new THREE.Vector3(person.position.x-Math.sin(az)*d,3.2+6*Math.sin(orbitPitch),person.position.z-Math.cos(az)*d);
       camera.position.lerp(footCamera,1-Math.exp(-dt*6));
-      camera.lookAt(person.position.x+Math.sin(heading)*1.8,1.25,person.position.z+Math.cos(heading)*1.8);
+      camera.lookAt(person.position.x+Math.sin(az)*1.8,1.25,person.position.z+Math.cos(az)*1.8);
       speed=0;
     }else{
 
-      if (keys.handbrake) speed = Math.sign(speed)*Math.max(0,Math.abs(speed)-32*dt);
-      else if (keys.gas && gearMode === "D") speed = Math.min(speed + driveStats.accel * dt, driveStats.max/3.6);
-      else if (keys.gas && gearMode === "R") speed = Math.max(speed - 7 * dt, -8);
-      else if (keys.brake) speed = Math.sign(speed)*Math.max(0,Math.abs(speed)-driveStats.braking*dt);
-      else speed *= Math.pow(keys.handbrake ? 0.90 : 0.988,dt*60);
-
-      const steeringPower = Math.min(Math.abs(speed) / 7, 1);
-      const steerInput = Math.abs(wheelSteerInput) > 0.08 ? wheelSteerInput : (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-      heading -= steerInput * driveStats.steer * steeringPower * dt * (speed >= 0 ? 1 : -1);
-      const forward = new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
-      const nextX = activeCar.position.x + forward.x * speed * dt;
-      const nextZ = activeCar.position.z + forward.z * speed * dt;
-      if (!blocked(nextX,nextZ)) {
-        const traveled=Math.abs(speed*dt);
-        const reward=earn(p,traveled);
-        if(reward){saveProgress();$('tripCash').textContent=fmt(p.cash);showToast('Пробег 250 м  +'+fmt(reward))}
-        for(const node of currentPlayerModel.userData.wheels||[]){
-          node.rotation.order='YXZ';node.rotation.x+=speed*dt/.36;
-          if(node.position.z>0)node.rotation.y=-steerInput*.37;
-        }
-        activeCar.position.x=nextX;activeCar.position.z=nextZ;activeCar.rotation.y=heading;
-      } else {
+      const steerInput=Math.abs(wheelSteerInput)>.05?wheelSteerInput:Number(keys.right)-Number(keys.left);
+      const motion=drive(dynamics,dt,activeCar.position,heading,{...keys,steer:steerInput},
+        gearMode,driveStats,weatherMode,world.roads,blocked);
+      activeCar.rotation.y=heading=motion.yaw;
+      speed=motion.impact||Math.hypot(dynamics.v,dynamics.side);
+      const reward=earn(p,motion.distance);
+      if(reward){saveProgress();$('tripCash').textContent=fmt(p.cash);showToast('Пробег 250 м  +'+fmt(reward))}
+      suspend(dynamics,motion.along);
+      if(motion.impact){
         const now=performance.now();
         if(Math.abs(speed)>2&&now-lastImpactAt>900){
           carCondition=Math.max(0,carCondition-Math.max(1,Math.round(Math.abs(speed)*.22)));
@@ -1014,16 +965,16 @@ function animate() {
       }
 
       if(cameraMode==="first"){
-        activeCar.updateMatrixWorld(true);
-        cockpit.getObjectByName("cockpit-wheel").rotation.z=steerInput*1.18;
-        const cockpitEye=new THREE.Vector3(.4,1.6,-.13).applyMatrix4(activeCar.matrixWorld);
-        const cockpitLook=new THREE.Vector3(.4,1.28,8).applyMatrix4(activeCar.matrixWorld);
-        camera.position.lerp(cockpitEye,1-Math.exp(-dt*12));
-        camera.lookAt(cockpitLook);
+        cabinView.update(Math.round(speed*3.6),gearMode,dynamics.steer);
+        cockpit.rotation.set(dynamics.pitch*.5,0,dynamics.roll*.5,'ZXY');
+        cockpit.updateWorldMatrix(true,true);
+        const eye=cabinView.height+1.292;
+        camera.position.set(.39,eye,-.212).applyMatrix4(cockpit.matrixWorld);
+        const pitch=orbitPitch-.143;
+        const target=new THREE.Vector3(.39+Math.sin(orbitYaw)*Math.cos(pitch),eye+Math.sin(pitch),
+          -.212+Math.cos(orbitYaw)*Math.cos(pitch));
+        camera.lookAt(target.applyMatrix4(cockpit.matrixWorld));
       }else{
-        if(!orbitDrag&&Math.abs(speed)>2){
-          const decay=Math.exp(-dt*3.5);orbitYaw*=decay;orbitPitch*=decay;
-        }
         const az=heading+orbitYaw,d=6.55*Math.cos(orbitPitch);
         const desiredCamera=new THREE.Vector3(activeCar.position.x-Math.sin(az)*d,2.70+Math.sin(orbitPitch)*6.55,activeCar.position.z-Math.cos(az)*d);
         camera.position.lerp(desiredCamera,1-Math.exp(-dt*7));
@@ -1037,7 +988,8 @@ function animate() {
       if(p.life<=0){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();smokePuffs.splice(i,1);}
     }
     if(playerMode==="car"&&carCondition<55&&performance.now()-lastSmokeAt>1350){lastSmokeAt=performance.now();spawnSmokePuff();}
-    if(selectedMode==='online')world.players=network.update(activeCar,dt);
+    if(selectedMode==='online')world.players=network.update(activeCar,dt,person);
+    work.update(dt,person.visible,heading,speed);
     updateHUD();
   }
   const focus=playerMode==="walk"?person.position:activeCar.position;
@@ -1047,10 +999,11 @@ function animate() {
   renderer.render(scene, camera);
 }
 
-const network=online({p,scene,remotePriora,dressVehicle,getMap:()=>selectedMap,start:startTrip,toast:showToast,storage});
-ui=createMenu({p,save:saveProgress,showToast,studio:garage,preview:loadSelectedVehicle,network,selectMode,refreshRoute:()=>applyMap(selectedMap)});
+const work=dispatch({scene,p,save:saveProgress,toast:showToast,release:releaseInputs});
+const network=online({releaseInputs,p,scene,remotePriora,dressVehicle,getMap:()=>selectedMap,start:startTrip,toast:showToast,storage});
+ui=createMenu({p,avatar,save:saveProgress,showToast,studio:garage,preview:loadSelectedVehicle,network,selectMode,refreshRoute:()=>applyMap(selectedMap)});
 applyMap("moscow");
-if(touchScreen){setGraphicsQuality("medium");$('toast').style.display='none'}
+if(touchScreen||storage.getItem('dco_quality')){setGraphicsQuality(storage.getItem('dco_quality')||'medium');$('toast').style.display='none'}
 phase(63,'Готовим меню');
 Promise.all([document.fonts.ready,wait(430)]).then(async()=>{
   phase(100,'Готово');await wait(240);

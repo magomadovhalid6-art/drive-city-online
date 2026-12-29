@@ -51,6 +51,16 @@ export function drawMap(canvas,world,position,yaw,cars,onFoot,vehicle) {
       label(p.label,x,y,'#caeaff',13);
     }
   }
+  if(world.goal){
+    const dx=X(world.goal.x)-size/2,dy=Y(world.goal.z)-size/2;
+    const k=full?1:Math.min(1,(size/2-14)/Math.max(1,Math.hypot(dx,dy)));
+    const x=size/2+dx*k,y=size/2+dy*k;
+    ctx.save();ctx.strokeStyle='#ffc049';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(X(position.x),Y(position.z));ctx.lineTo(x,y);
+    ctx.setLineDash([6,6]);ctx.stroke();ctx.restore();
+    ctx.fillStyle='#ffc049';ctx.strokeStyle='#172432';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(x,y,full?10:8,0,Math.PI*2);ctx.fill();ctx.stroke();
+  }
   ctx.save();ctx.translate(X(position.x),Y(position.z));ctx.rotate(-yaw);
   ctx.fillStyle='#c8f169';ctx.strokeStyle='#14252e';ctx.lineWidth=3;
   ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(10,12);ctx.lineTo(0,8);ctx.lineTo(-10,12);ctx.closePath();
