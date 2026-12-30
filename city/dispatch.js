@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.js';
-import {jobs,order,advance} from './jobs.js';
-import {$,fmt} from './menu.js';
+import {jobs,order,advance} from './jobs.js?v=1.9';
+import {$,fmt} from './menu.js?v=1.9';
 
 export function dispatch({scene,p,save,toast,release}){
   const panel=$('dispatch'),hint=$('jobHint'),marker=new T.Group();

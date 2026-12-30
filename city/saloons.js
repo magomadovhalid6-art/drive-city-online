@@ -1,21 +1,39 @@
-import {catalog} from './profile.js';
-import {coachwork} from './coachwork.js';
+import {catalog} from './profile.js?v=1.9';
+import {coach19} from './coach19.js?v=1.9';
+import {coachwork} from './coachwork.js?v=1.9';
 import * as T from '../vendor/three.js';
 import {mergeGeometries} from '../vendor/utils/BufferGeometryUtils.js';
 
 // Локальные координаты кузова позволяют наклеивать винил через стыки панелей.
 export function vinyl(mat,t,matrix=new T.Matrix4(),masked=false){
-  if(!t.vinyl)return;
+  const layers=(t.layers||[]).slice(0,6);
+  if(!t.vinyl&&!layers.length)return;
   const before=mat.onBeforeCompile;
-  mat.customProgramCacheKey=()=>masked?'dc-wrap-mask13':'dc-wrap13';
+  mat.customProgramCacheKey=()=>'wrap19-'+masked+'-'+layers.length;
   mat.onBeforeCompile=function(shader,renderer){
     before.call(this,shader,renderer);
     shader.uniforms.wrapFrame={value:matrix};
     shader.uniforms.ink={value:new T.Color(t.ink)};
     shader.uniforms.decal={value:t.vinyl};
+    let define='',overlay='';
+    layers.forEach((v,i)=>{
+      const key='layer'+i,color='shade'+i;
+      shader.uniforms[key]={value:new T.Vector4(v.x,v.y,v.size,v.rot*Math.PI/180)};
+      shader.uniforms[color]={value:new T.Vector4(...new T.Color(v.color).toArray(),v.kind)};
+      define+='uniform vec4 '+key+', '+color+'; ';
+      overlay+=`{
+        vec4 uvp=${key};
+        vec2 loc=(p.zy-uvp.xy)/uvp.z;
+        loc=mat2(cos(uvp.w),-sin(uvp.w),sin(uvp.w),cos(uvp.w))*loc;
+        float kind=${color}.a;
+        float sd=kind<.5 ? length(loc) : kind<1.5 ? max(abs(loc.x)*.31,abs(loc.y)*2.) : abs(loc.x)+abs(loc.y);
+        float mask=step(.657,abs(p.x))*(1.-smoothstep(.48,.50,sd));
+        diffuseColor.rgb=mix(diffuseColor.rgb,${color}.rgb,mask*${masked?'body':'1.'});
+      }`;
+    });
     shader.vertexShader='varying vec3 skinPos; uniform mat4 wrapFrame;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>','#include <begin_vertex>\n skinPos=(wrapFrame*vec4(position,1.)).xyz;');
-    shader.fragmentShader='varying vec3 skinPos; uniform vec3 ink; uniform float decal;\n'+shader.fragmentShader.replace(
+    shader.fragmentShader=define+'varying vec3 skinPos; uniform vec3 ink; uniform float decal;\n'+shader.fragmentShader.replace(
       '#include <color_fragment>',`
       #include <color_fragment>
       vec3 p=skinPos;
@@ -26,7 +44,8 @@ export function vinyl(mat,t,matrix=new T.Matrix4(),masked=false){
        decal<2.5 ? step(.057,slash)*step(-.9,p.z+p.y*.65)*step(p.z+p.y*.65,.1)*step(.70,abs(p.x)) :
        decal<3.5 ? (1.-smoothstep(.066,.070,edge)+step(.10,edge)*step(edge,.119))*step(.7,abs(p.x)) :
        step(.7,abs(p.x))*step(.4,p.y)*step(p.y,.815)*mod(floor(7.*p.z)+floor(7.*p.y),2.);
-      diffuseColor.rgb=mix(diffuseColor.rgb,ink,graphic*${masked?'body':'1.'});`);
+      diffuseColor.rgb=mix(diffuseColor.rgb,ink,step(.5,decal)*graphic*${masked?'body':'1.'});
+      ${overlay}`);
   };
 }
 const v=(...p)=>new T.Vector3(...p);
@@ -40,16 +59,17 @@ export function releaseObject(root){
 
 // Процедурные кузова и колёса. Продольная ось Z, передний бампер со стороны +Z.
 export function saloon(id,t,lamps){
-  const m=id==='benz',tall=id==='g63'||id==='niva',root=new T.Group();
+  const m=id==='benz',tall=id==='g63'||id==='niva'||catalog[id].frame?.roof>1.65,root=new T.Group();
   const metal=(color,metalness=.5,roughness=.26)=>new T.MeshStandardMaterial({color,metalness,roughness,side:T.DoubleSide});
   const paint=new T.MeshPhysicalMaterial({color:t.paint,metalness:.63,roughness:.245,clearcoat:1,clearcoatRoughness:.13,side:T.DoubleSide});
+  paint.name='DC Paint';
   vinyl(paint,t);
   const dark=metal(0x10141b,.37,.31), black=metal(0x080a0e,.12,.6), chrome=metal(0xd0d8e3,.84,.18);
   const glass=metal(t.glass==='dark'?0x04070c:0x172534,.54,.128),rubber=metal(0x111114,.05,.79);
-  const rim=t.rims==='dark'?metal(0x292c33,.78,.26):chrome,disc=metal(0x555862,.73,.47);
+  const rim=t.rimColor?metal(t.rimColor,.78,.26):t.rims==='dark'?metal(0x292c33,.78,.26):chrome,disc=metal(0x555862,.73,.47);
   const brake=metal(0xe53419), lampsRed=metal(0x950015,.36,.19);
   lampsRed.emissive.set(0xff0011);lampsRed.emissiveIntensity=.58;lamps.add(lampsRed);
-  const led=new T.MeshBasicMaterial({color:0xe6f8ff,toneMapped:false,side:T.DoubleSide});
+  const led=new T.MeshBasicMaterial({color:t.led||0xe6f8ff,toneMapped:false,side:T.DoubleSide});
   const buckets=new Map();
   function add(geo,mat,group=root){
     if(!buckets.has(group))buckets.set(group,new Map());
@@ -82,14 +102,15 @@ export function saloon(id,t,lamps){
     for(let i=2;i<points.length;i++)tri.push(...points[0],...points[i-1],...points[i]);
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(tri,3));g.computeVertexNormals();add(g,mat);
   }
-  function wheels(s){
+  function wheels(s,custom){
     for(const d of [-1,1]){
-      const z=1.49*d;
+      const z=(custom?.axle??1.49)*d;
       const wheel=new T.Group();
-      const radius=tall?.409:.369;
-      wheel.position.set((tall?.88:.826)*s,radius,z);wheel.userData.radius=radius;
-      if(tall)wheel.scale.set(1.11,1.12,1.12);
-      const spokes={benz:10,bmw:7,m4:5,g63:10,niva:6,granta:6,rs7:5}[id]||8;root.add(wheel);
+      const radius=custom?.radius??(tall?.409:.369);
+      wheel.position.set((custom?.x??(tall?.88:.826))*s,radius,z);wheel.userData.radius=radius;
+      if(custom)wheel.scale.set(1,radius/.36,radius/.36);
+      else if(tall)wheel.scale.set(1.11,1.12,1.12);
+      const spokes=t.spokes||{benz:10,bmw:7,m4:5,g63:10,niva:6,granta:6,rs7:5}[id]||8;root.add(wheel);
       const cyl=(r,thick,x,mat)=>add(new T.CylinderGeometry(r,r,thick,44).rotateZ(Math.PI/2).translate(x*s,0,0),mat,wheel);
       const circle=(r,thick,x,mat)=>add(new T.TorusGeometry(r,thick,8,48).rotateY(Math.PI/2).translate(x*s,0,0),mat,wheel);
       cyl(.349,.24,0,rubber);circle(.312,.049,.093,rubber);
@@ -102,10 +123,12 @@ export function saloon(id,t,lamps){
         add(g,rim,wheel);
       }
       cyl(.064,.037,.153,rim);cyl(.041,.01,.177,dark);
-      if(!tall)tube(Array.from({length:19},(_,k)=>[s*.965,.355+.413*Math.sin(k*Math.PI/18),z+.417*Math.cos(k*Math.PI/18)]),.02,paint);
+      if(!tall&&!custom)tube(Array.from({length:19},(_,k)=>[s*.965,.355+.413*Math.sin(k*Math.PI/18),z+.417*Math.cos(k*Math.PI/18)]),.02,paint);
     }
   }
-  if(catalog[id].length){
+  if(catalog[id].frame){
+    coach19(id,root,{t,add,block,paint,glass,black,dark,chrome,led,lampsRed,rubber,rim,wheels});
+  }else if(catalog[id].length){
     coachwork(id,{t,add,skin,patch,block,tube,paint,glass,black,dark,chrome,led,lampsRed,rubber,rim,wheels});
     root.scale.z=catalog[id].length/5;
     if(id==='vesta'||id==='granta')root.scale.x=.93;
@@ -233,6 +256,6 @@ export function saloon(id,t,lamps){
     const mesh=new T.Mesh(mergeGeometries(geos),mat);
     mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
   }
-  root.userData.wheels=root.children.filter(g=>g.isGroup);
+  root.userData.wheels=root.children.filter(g=>g.userData.radius);
   return root;
 }

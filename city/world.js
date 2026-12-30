@@ -1,9 +1,10 @@
+import {expand} from './expansion.js?v=1.9';
 import * as T from '../vendor/three.js';
-import {landmarks} from "./landmarks.js";
-import {randomSeries,phaseAt,signal,districts} from './traffic.js?v=1.4';
-import {planting} from "./planting.js";
-import {model} from "./assets.js";
-import {painted,showcases,streetSurface,facade,halo,environment} from './materials.js';
+import {landmarks} from "./landmarks.js?v=1.9";
+import {randomSeries,phaseAt,signal,districts} from './traffic.js?v=1.9';
+import {planting} from "./planting.js?v=1.9";
+import {model} from "./assets.js?v=1.9";
+import {painted,showcases,streetSurface,facade,halo,environment} from './materials.js?v=1.9';
 
 const colors=[0xe1c4ae,0xf5e1c4,0xf3ede2,0xc68868,0xa8bcc5,0xc5cbbe];
 const stone=0xc7c3b9, iron=0x374251, white=0xf6f3e6;
@@ -133,7 +134,8 @@ export function buildCity(parent,sun,id) {
   const points=[],parks=[], lamps=[];
   const sky=environment(scene);parent.environment=scene.environment;
   const asphalt=streetSurface();
-  const surface=new T.Mesh(new T.PlaneGeometry(2300,2300),asphalt);
+  const surface=new T.Mesh(new T.PlaneGeometry(3100,3100),asphalt);
+  surface.position.z=300;
   surface.rotation.x=-Math.PI/2;
   surface.receiveShadow=true;
   scene.add(surface);
@@ -148,8 +150,8 @@ export function buildCity(parent,sun,id) {
   function collider(x,z,w,d){
     const c={x,z,halfX:w/2,halfZ:d/2};
     // Учитываем радиус машины на границе ячейки.
-    for(let i=Math.floor((x-w/2-2)/40);i<=Math.floor((x+w/2+2)/40);i++)
-      for(let j=Math.floor((z-d/2-2)/40);j<=Math.floor((z+d/2+2)/40);j++){
+    for(let i=Math.floor((x-w/2-3.5)/40);i<=Math.floor((x+w/2+3.5)/40);i++)
+      for(let j=Math.floor((z-d/2-3.5)/40);j<=Math.floor((z+d/2+3.5)/40);j++){
         const key=i*1000+j;
         if(!grid.has(key))grid.set(key,[]);
         grid.get(key).push(c);
@@ -489,11 +491,10 @@ export function buildCity(parent,sun,id) {
       paintSign(x-3.96,7.58,z-.17,Math.PI,signIndex(x),6.54);
     }
   }
-  for(const s of [-1,1]){
-    b(s*1110,1,0,1.5,2,2222,stone);
-    b(0,1,s*1110,2222,2,1.5,stone);
-    collider(s*1110,0,1.5,2222);collider(0,s*1110,2222,1.5);
-  }
+  // Отдельные группы для покрытия и разметки окраин. Городские плитки
+  // при быстром переезде могут полностью исчезнуть из области видимости.
+  expand({b,put,ground:ground.clone(),cube,clay,trim,cone,glassWall,collider,flat,points,tree,lamp,paintSign,dubai});
+
   function lighting(theme,night,weather,sun,hemi,renderer) {
     const wet=weather==='rain', snow=weather==='snow',cloudy=wet||snow;
     green.lighting(night,snow,cloudy);
@@ -520,6 +521,20 @@ export function buildCity(parent,sun,id) {
     asphalt.envMapIntensity=night?.12:wet?.95:.26;
     asphalt.color.setHex(snow?0xffffff:wet?0x989ab0:0xcad0d5);
     if(snow)asphalt.color.multiplyScalar(2.35);
+  }
+  const nightColor=new T.Color(),sunset=new T.Color(0xfbb78b);
+  function twilight(t,weather,sun,hemi){
+    const u=sky.uniforms,wet=weather==='rain',snow=weather==='snow',cloudy=wet||snow;
+    const blend=(color,day,end)=>color.setHex(day).lerp(nightColor.setHex(end),t);
+    blend(u.horizon.value,wet?0x9ba8b0:snow?0xdde3e9:theme.horizon,wet?0x253043:0x28395b);
+    if(!cloudy)u.horizon.value.lerp(sunset,Math.sin(t*Math.PI)*.74);
+    scene.fog.color.copy(u.horizon.value);
+    blend(u.zenith.value,wet?0x526473:snow?0x91aac6:theme.sky,0x040d23);
+    u.night.value=t;windows.emissiveIntensity=.1+t*.96;glow.opacity=t*.48;
+    hemi.intensity=(cloudy?1.65:1.53)*(1-t)+.84*t;
+    blend(sun.color,cloudy?0xeaf5ff:theme.sun,0x8fb1ff);
+    if(!cloudy)sun.color.lerp(sunset,Math.sin(t*Math.PI));
+    sun.intensity=(cloudy?.94:2.45)*(1-t)+.49*t;
   }
   let previous=-1;
   function update(target,camera,time,quality,weather,sun) {
@@ -559,5 +574,5 @@ export function buildCity(parent,sun,id) {
     if(parent.environment===scene.environment)parent.environment=null;
     scene.clear();
   }
-  return {nearby,lighting,update,parks,points,water,theme,roads,id,dispose,ready:Promise.all(ready)};
+  return {twilight,nearby,lighting,update,parks,points,water,theme,roads,id,dispose,ready:Promise.all(ready)};
 }

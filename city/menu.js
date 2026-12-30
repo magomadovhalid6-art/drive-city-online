@@ -1,5 +1,6 @@
-import {choices} from './avatar.js';
-import {catalog,kits,install,performanceFor,trade} from './profile.js';
+import {advanced} from './workbench.js?v=1.9';
+import {choices} from './avatar.js?v=1.9';
+import {catalog,kits,install,performanceFor,trade} from './profile.js?v=1.9';
 export const $=id=>document.getElementById(id);
 export const fmt=n=>n.toLocaleString("ru-RU")+' ₵';
 const icons={
@@ -19,18 +20,39 @@ const button=(root,text,fn,selected=false)=>{
   const b=el('button',root,text,selected?'selected':'');b.onclick=fn;return b;
 };
 const colors=[0xf1f1ef,0x15181f,0x566270,0xb6b8bf,0x9a101d,0xf95619,0xf7ba25,0x07503e,0x57b8ed,0x2353ad,0x633599,0xf76892];
+// Лёгкие миниатюры по пропорциям кузова, без загрузки десятков сеток.
+function profileIcon(c,code){
+  const n=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  const h=c.frame?.roof??(['g63','niva'].includes(code)?1.9:1.47);
+  const x=61-116*(c.frame?.front??.08),end=61-116*(c.frame?.back??(h>1.7?-.4:-.27));
+  const top=Math.max(2,47-h*22),mid=top+(41-top)*.49;
+  n.setAttribute('viewBox','0 0 124 54');n.setAttribute('aria-hidden','true');
+  n.innerHTML='<path fill="var(--paint)" stroke="#ffffff85" d="M3 41 L5 '+(mid+5)+' Q8 '+mid+' 30 '+mid+' L'+x+' '+top+' H'+end+' L109 '+mid+' 120 '+mid+' 121 41Z"/>'+
+   '<path fill="#101620" d="M35 '+mid+' L'+(x+2)+' '+(top+2)+'H65V'+mid+'ZM68 '+mid+'V'+(top+2)+'H'+(end-2)+'L104 '+mid+'Z"/>'+
+   '<path stroke="#ffffff8a" d="M9 33H116"/><path stroke="#ffe7bd" stroke-width="3" d="M6 34h10"/>'+
+   [25,97].map(u=>'<circle fill="#0b0e12" cx="'+u+'" cy="41" r="10"/><circle fill="#778392" stroke="#e0e5ea" stroke-width="2" cx="'+u+'" cy="41" r="6"/>').join('');
+  return n;
+}
 export async function copy(value,notify){
   try{await navigator.clipboard.writeText(value);notify('Скопировано')}
   catch{window.prompt('Скопируй код',value)}
 }
 export function createMenu({p,avatar,save,showToast,preview,studio,network,selectMode,refreshRoute}){
-  let page='home',id=p.selected,category=0;
+  let page='home',id=p.selected,category=0,filter='',ready;
   document.querySelectorAll('[data-icon]').forEach(n=>{
     n.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[n.dataset.icon]+'"/></svg>';
   });
   const sync=()=>{
     $('cash').textContent=p.cash.toLocaleString('ru-RU');$('nick').textContent=p.driver;
     $('currentCar').textContent=$('carDisplay').textContent=catalog[p.selected].name;
+    const c=catalog[p.selected],s=performanceFor(p.selected,p.tunes[p.selected]);
+    $('trim19').textContent=c.series;
+    $('numbers19').replaceChildren();
+    for(const [v,k] of [[s.hp,'л. с.'],[s.max,'км/ч'],[s.drive.toUpperCase(),'привод']]){
+      const cell=el('span',$('numbers19'),'');el('b',cell,v);el('small',cell,k);
+    }
+    $('owned19').textContent=p.owned.length+' / '+Object.keys(catalog).length;
+    $('page19').textContent=String(p.owned.indexOf(p.selected)+1).padStart(2,'0')+'  /  '+String(p.owned.length).padStart(2,'0');
     $('odo').textContent='Пробег '+(p.meters/1000).toFixed(2)+' км · В гараже '+p.owned.length+' из '+Object.keys(catalog).length;
   };
   function specs(){
@@ -41,13 +63,14 @@ export function createMenu({p,avatar,save,showToast,preview,studio,network,selec
     for(const [value,k] of [[data.hp,'л. с.'],[data.max,'км/ч'],[(27.78/data.accel).toFixed(1)+' c','0–100']]){
       const cell=el('span',stats,'');el('b',cell,value);el('small',cell,k);
     }
+    $('inspect').hidden=!catalog[id].frame&&id!=='g90';
     preview(id);
   }
   function parts(){
     const t=p.tunes[id],area=$('parts'),bar=$('categories');
     const before=area.parentNode.scrollTop;
     area.replaceChildren();bar.replaceChildren();
-    ['Мотор','Винилы','Кузов','Выхлоп'].forEach((label,i)=>button(bar,label,()=>{category=i;parts();area.parentNode.scrollTop=0},category===i));
+    ['Мотор','Винилы','Кузов','Выхлоп','Стенд','Колёса'].forEach((label,i)=>button(bar,label,()=>{category=i;parts();area.parentNode.scrollTop=0},category===i));
     function set(key,value){t[key]=value;save();parts();specs()}
     function options(key,title,items){
       el('h3',area,title);
@@ -63,9 +86,9 @@ export function createMenu({p,avatar,save,showToast,preview,studio,network,selec
       }
       button(row,'Сброс',()=>set(key,key==='ink'?0xffffff:catalog[id].paint??null));
     }
-    if(!category||category===3){
+    if(category>3){}else if(!category||category===3){
       for(const [key,title] of Object.entries(category===3?{exhaust:'Система выпуска'}:
-        {engine:'Двигатель',ecu:'Прошивка ЭБУ',intake:'Впуск',turbo:'Наддув',brakes:'Тормоза',grip:'Шины',springs:'Жёсткость подвески'})){
+        {engine:'Двигатель',ecu:'Прошивка ЭБУ',intake:'Впуск',piston:'Поршни',box:'Коробка передач',turbo:'Наддув',brakes:'Тормоза',grip:'Шины',springs:'Жёсткость подвески'})){
         el('h3',area,title);
         kits[key].forEach((part,i)=>{
           const b=button(area,part.name,()=>{
@@ -99,6 +122,7 @@ export function createMenu({p,avatar,save,showToast,preview,studio,network,selec
       options('glass','Стёкла',[['clear','Светлые'],['dark','Тонировка']]);
       options('spoiler','Спойлер',[[false,'Нет'],[true,'Спорт']]);
     }
+    advanced({area,id,t,options,set,sync,parts,specs,save,category,el,button});
     area.parentNode.scrollTop=before;
   }
   function deal(){
@@ -131,14 +155,22 @@ export function createMenu({p,avatar,save,showToast,preview,studio,network,selec
     for(const [code,c] of Object.entries(catalog)){
       const owned=p.owned.includes(code);
       if(!owned&&page==='garage')continue;
+      if(filter&&!(c.name+' '+c.series).toLowerCase().includes(filter))continue;
       const b=button(shelf,c.name,()=>{id=code;deal();specs()});
       b.dataset.car=code;
       const color=p.tunes[code].paint??({sport:0xc12832,taxi:0xffbe28,blackSedan:0x30343b,familySedan:0x196457}[code]||0xb8c4ce);
       b.style.setProperty('--paint','#'+color.toString(16).padStart(6,'0'));
+      b.prepend(profileIcon(c,code));
       el('small',b,!owned?fmt(c.price):p.selected===code?'За рулём':'В гараже');
     }
+    if(filter){
+      if(!shelf.children.length)el('p',shelf,'Нет совпадений');
+      else if(!Array.from(shelf.children).find(b=>b.dataset.car===id)){id=shelf.firstElementChild.dataset.car;specs()}
+    }
+    $('choose').disabled=!shelf.querySelector('button');
     deal();
   }
+  $('findCar').oninput=e=>{filter=e.target.value.trim().toLowerCase();shelfUI()};
   function friends(){
     const root=$('friends');root.replaceChildren();
     for(const [code,name] of network.history){
@@ -191,13 +223,14 @@ export function createMenu({p,avatar,save,showToast,preview,studio,network,selec
   function go(next){
     if(next==='online'){selectMode('online');next='play'}
     if(page==='network'&&next!=='network')network.close();
-    page=next;sync();if(next==="play")refreshRoute();
+    page=next;filter='';$('findCar').value='';sync();if(next==="play")refreshRoute();
     const garage=['garage','market','tune','avatar'].includes(next);
     $('startScreen').dataset.page=garage?'studio':next;
     document.querySelectorAll('.shell>section').forEach(section=>{section.hidden=section.dataset.page!==$('startScreen').dataset.page});
     $('goBack').hidden=page==='home';$('goBack').dataset.go=page==='network'?'play':'home';
     document.querySelectorAll('.workTop button').forEach(b=>b.classList.toggle('selected',b.dataset.go===next));
     const dressing=page==='avatar';
+    $('findCar').hidden=next!=='garage'&&next!=='market';
     $('stats').hidden=$('views').hidden=dressing;
     $('wardrobe').hidden=!dressing;
     if(dressing){
@@ -207,18 +240,27 @@ export function createMenu({p,avatar,save,showToast,preview,studio,network,selec
       avatar.walk(0);avatar.dress(p.avatar);
       wardrobe();studio.open(avatar.person);
     }else if(garage){
-      id=page==='market'?'m4':p.selected;
+      id=page==='market'?'g90':p.selected;
       $('custom').hidden=next!=='tune';$('showcase').hidden=next==='tune';
       studio.open();
       if(next==='tune'){parts();$('parts').parentNode.scrollTop=0}else shelfUI();
       specs();
+    }else if(page==='home'){
+      studio.open();id=p.selected;ready=preview(id);
     }else studio.close();
     if(page==='friends')friends();
     if(page==='network')network.setup();
+  }
+  for(const [name,step] of [['prevCar',-1],['nextCar',1]]){
+    $(name).onclick=()=>{
+      const i=p.owned.indexOf(p.selected);
+      p.selected=id=p.owned[(i+step+p.owned.length)%p.owned.length];
+      save();sync();preview(id);
+    };
   }
   $('home').onclick=()=>go('home');
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   for(const b of document.querySelectorAll('[data-angle]'))b.onclick=()=>studio.view(Number(b.dataset.angle));
   $('turnLeft').onclick=()=>studio.turn(-1);$('turnRight').onclick=()=>studio.turn(1);
-  go('home');return {go,sync,addFriend};
+  go('home');return {go,sync,addFriend,ready};
 }

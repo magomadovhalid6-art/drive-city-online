@@ -1,13 +1,13 @@
-import {identity} from './identity.js';
+import {identity} from './identity.js?v=1.9';
 import * as T from '../vendor/three.js';
-import {catalog} from './profile.js';
-import {carTypes} from './vehicles.js';
+import {catalog} from './profile.js?v=1.9';
+import {carTypes} from './vehicles.js?v=1.9';
 
 export function accessories(id,t,group){
-  identity(id,group);
-  const entry=catalog[id],suv=id==='g63'||id==='niva';
+  identity(id,group,t);
+  const entry=catalog[id],suv=id==='g63'||id==='niva'||entry.frame?.roof>1.65;
   const half=(entry.length||carTypes[entry.type]?.length||(id==='priora'?4.47:5))/2;
-  const width=id==='vesta'||id==='priora'?.864:.94;
+  const width=entry.width?entry.width/2-.022:id==='vesta'||id==='priora'?.864:.94;
   const material=color=>new T.MeshStandardMaterial({color,metalness:.64,roughness:.28});
   const carbon=material(0x151b23),trim=material(t.body===1?t.paint??0x7a8591:0x171b21);
   const steel=material({steel:0xdfeaf6,carbon:0x313844,titanium:0x537bde}[t.tips]);
@@ -16,6 +16,11 @@ export function accessories(id,t,group){
     mesh.position.set(x,y,z);mesh.castShadow=true;group.add(mesh);
   };
   const piece=(x,y,z,w,h,d,m=carbon)=>part(new T.BoxGeometry(w,h,d),m,x,y,z);
+  if(t.neon){
+    const glow=new T.MeshBasicMaterial({color:t.neon,toneMapped:false,transparent:true,opacity:.58,blending:T.AdditiveBlending,depthWrite:false});
+    for(const s of [-1,1])piece(s*width,.115,0,.071,.028,half*1.4,glow);
+    for(let i=0;i<5;i++)piece(0,.039+i*.002,0,1.9+i*.2,.001,half*1.4+i*.1,new T.MeshBasicMaterial({color:t.neon,opacity:.125,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
+  }
   if(t.spoiler){
     const y=suv?2.07:1.38,z=-half+.353;
     piece(0,y,z,1.67,.063,.294);

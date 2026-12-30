@@ -1,8 +1,8 @@
 import * as T from '../vendor/three.js';
 import {mergeGeometries} from '../vendor/utils/BufferGeometryUtils.js';
-import {painted} from './materials.js';
-import {groundTexture} from './assets.js';
-import {randomSeries} from './traffic.js';
+import {painted} from './materials.js?v=1.9';
+import {groundTexture} from './assets.js?v=1.9';
+import {randomSeries} from './traffic.js?v=1.9';
 
 const tau=2*Math.PI;
 function leafCluster(){

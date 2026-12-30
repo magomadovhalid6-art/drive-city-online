@@ -31,7 +31,7 @@ export class Room {
       player.last=now;
       const f=s.foot;
       const foot=f&&[f.x,f.z,f.yaw].every(n=>Number.isFinite(n)&&Math.abs(n)<2000)?{x:f.x,z:f.z,yaw:f.yaw}:null;
-      const avatar=typeof s.avatar==='string'&&/^\d{7}$/.test(s.avatar)?s.avatar:'0000000';
+      const avatar=typeof s.avatar==='string'&&/^\d{7}(?:\d{4})?$/.test(s.avatar)?s.avatar:'0000000';
       player.state={id,foot,avatar,body:s.body|0,exhaust:s.exhaust|0,spoiler:s.spoiler===true,x:s.x,z:s.z,yaw:s.yaw,name:String(s.name||'Driver').slice(0,18),driver:String(s.driver||'').slice(0,8),
         car:String(s.car||'').slice(0,18),paint:Number.isInteger(s.paint)?s.paint:null,vinyl:s.vinyl|0,ink:s.ink|0};
       this.snapshot(null,ws);

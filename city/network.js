@@ -1,15 +1,15 @@
-import {driver,encodeAvatar,decodeAvatar} from './avatar.js';
-import {accessories} from './trim.js';
-import {$,copy} from './menu.js';
-import {districts} from './traffic.js?v=1.4';
-import {catalog,defaults} from './profile.js';
-import {saloon,releaseObject} from './saloons.js';
-import {carTypes} from './vehicles.js';
-import {model} from './assets.js';
-import {painted} from './materials.js';
+import {driver,encodeAvatar,decodeAvatar} from './avatar.js?v=1.9';
+import {accessories} from './trim.js?v=1.9';
+import {$,copy} from './menu.js?v=1.9';
+import {districts} from './traffic.js?v=1.9';
+import {catalog,defaults} from './profile.js?v=1.9';
+import {saloon,releaseObject} from './saloons.js?v=1.9';
+import {carTypes} from './vehicles.js?v=1.9';
+import {model} from './assets.js?v=1.9';
+import {painted} from './materials.js?v=1.9';
 import * as T from '../vendor/three.js';
 
-export function online({releaseInputs,p,scene,remotePriora,dressVehicle,getMap,start,toast,storage}){
+export function online({releaseInputs,p,scene,remotePriora,remoteGrand,dressVehicle,getMap,start,toast,storage}){
   let peer,wire,own,live=false,last=0,slot=0,linkMap,loading=false;
   let direct=location.hostname.endsWith('github.io')||location.protocol==='file:';
   const cars=new Map(),history=new Map();
@@ -95,7 +95,13 @@ export function online({releaseInputs,p,scene,remotePriora,dressVehicle,getMap,s
     }else{
       let mesh;
       // Ограничиваем число тяжёлых копий Priora на телефонах.
-      if(code==='priora'&&cars.size<=2){
+      if(code==='g90'){
+        if(cars.size<=2)try{mesh=await remoteGrand(t)}catch{}
+        if(!mesh){
+          if(cars.get(s.id)===c){c.custom=saloon('bmw',t,new Set());group.add(c.custom)}
+          return;
+        }
+      }else if(code==='priora'&&cars.size<=2){
         try{mesh=await remotePriora(t)}catch{}
       }
       if(!mesh){

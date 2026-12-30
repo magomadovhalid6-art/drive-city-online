@@ -1154,7 +1154,7 @@ html,body{background:#080b10;touch-action:auto}
 .cash em{color:#211709;background:#ffd570;font:800 1.17em/1 Manrope;display:grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%}
 .shell .gearIcon{width:3.85em;padding:0}
 .shell>section{min-height:0;flex:1;animation:openPanel .23s ease}
-@keyframes openPanel{from{opacity:0;transform:translateY(5px)}}
+@keyframes openPanel{from{opacity:.6;transform:translateY(5px)}}
 #homePanel,.selection,.workshop{display:flex;flex-direction:column;gap:var(--gap)}
 .wordmark{margin:auto 0 auto 1vw;font-size:min(9.8vw,16.3vh);width:max-content}
 .shell .wordmark small{display:flex;gap:.9em;align-items:center;font:800 clamp(9px,.104em,18px) Manrope;letter-spacing:.22em}
@@ -1471,3 +1471,155 @@ body.game-active:not(.on-foot) #exitCarBtn{bottom:calc(max(3.2vh,env(safe-area-i
 #tach #speedFill{height:100%;background:var(--accent);width:0}
 #instruments #gear{font:900 1.1em Manrope;color:#042925;background:var(--accent);padding:.09em .6em;border-radius:4px}
 #carCondition{color:var(--accent)}
+
+/* Drive City 1.9 */
+#findCar{width:clamp(7em,15vw,19em);padding:.72em .95em;background:#07141e;color:#cefff7;border:1px solid #6fa7a85c}
+#findCar::placeholder{color:#b4cad3}
+#custom #categories{display:grid;grid-template-columns:repeat(3,1fr);padding:.51em 0;gap:.32em}
+#custom #categories button{padding:.49em .1em!important}
+.slider19{display:grid;align-items:center;grid-template-columns:1fr auto;font:700 1em Manrope;color:#dcf4ff;gap:.32em;margin:.92em 0}
+.slider19 b{color:var(--accent);font-variant-numeric:tabular-nums}
+.slider19 input[type=range]{width:100%;margin:0;grid-column:span 2;accent-color:var(--accent);height:26px;padding:0;background:#ffffff08;touch-action:pan-y}
+.slider19 input[type=color]{height:34px;width:62px;padding:2px}
+.dyno19{width:100%;border-radius:8px}
+dialog.dash19{font:700 clamp(12px,1.56vw,15px) Manrope;width:min(94vw,620px);max-height:88dvh;overflow:auto;overscroll-behavior:contain;border-radius:14px;background:linear-gradient(130deg,#142c3c,#06131f 80%);padding:1.2em;box-shadow:0 12px 55px #0007}
+.dash19 .popupHead{margin-bottom:1em}
+.dash19 h2{margin:0;font:800 1.9em 'Barlow Condensed',Manrope,sans-serif}
+.dash19 h3{margin:1em 0 .61em;font-size:1.01em;color:var(--accent)}
+.dash19 button{padding:.7em 1em;font-size:1em;background:#1a3344}
+.dash19 button.selected,#inspect,.dash19 .active{background:#62f1dc;color:#02252b}
+.dash19 p{font-size:.92em;line-height:1.55;color:#d0dde4;margin:.8em 0}
+.dash19 .row{display:flex;flex-wrap:wrap;gap:.42em}
+#exhibit{width:auto;max-width:28vw;margin:auto auto max(8px,3vh) max(10px,env(safe-area-inset-left));padding:.85em}
+#exhibit::backdrop{background:transparent;backdrop-filter:none}
+#exhibit button{padding:.58em .76em}
+#exhibit .popupHead{margin-bottom:.55em}
+#exhibit h2{font-size:1.2em}
+@media(orientation:portrait){
+ #exhibit{max-width:80vw}
+ .shell .workTop .row{flex-wrap:wrap;justify-content:center}
+ #findCar{width:6.4em;font-size:1em}
+}
+#views #inspect{background:#62f1dc;color:#02252b}
+#findCar{font-size:1.04em!important;min-width:8.1em}
+#manual19,#photo19{display:flex;position:fixed;bottom:max(4vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);align-items:center;gap:4px;z-index:25}
+#photo19 button,#manual19 button{background:#112635e6;color:#edfaff;font:800 13px Manrope;min-width:44px;height:44px;border-radius:12px;border:1px solid #65cdb85e;touch-action:none;padding:0 12px}
+#manual19 .held,#photo19 #snap19,#tripBar #drivePanel{background:var(--accent);color:#08242a}
+#manual19 #up19,#manual19 #down19{font-size:22px}
+#reverse19{pointer-events:none;position:fixed;bottom:9vh;left:50%;width:min(46vw,500px);filter:drop-shadow(0 1px 3px #000b);transform:translateX(-50%);z-index:4}
+body.photoMode>:not(#game,#photo19,dialog,#toast){visibility:hidden!important}
+body.on-foot #manual19,body:not(.game-active) #manual19{display:none}
+.controls .pedals{transform:translateX(var(--right19,0)) scale(var(--controls19,1));transform-origin:bottom right}
+.controls .steer{transform:translateX(var(--left19,0)) scale(var(--controls19,1));transform-origin:bottom left}
+#boardTabs{padding-bottom:.84em;border-bottom:1px solid #ffffff24}
+#boardBody .row{margin-top:.7em}
+#boardBody button:disabled{opacity:.5}
+#boardBody h3{letter-spacing:.04em}
+#boardBody img{display:block;width:100%;margin-top:12px;user-select:auto;-webkit-touch-callout:default}
+#board19{touch-action:pan-y}
+@media(max-width:850px){#manual19{left:43%}#manual19 button{font-size:11px;padding:0 8px;min-width:36px;height:38px}}
+@media(max-width:680px){#manual19{left:26vw;bottom:40vh}#tripBar{font-size:10px}}
+@media(orientation:portrait){#manual19{bottom:28vh;left:50%}#reverse19{bottom:32vh;width:66vw}}
+
+/* Гараж 1.9 */
+#startScreen{--accent:#ffad52;--line:#c9dcf22b;--glass:#101722d9;--soft:#c7ccd6;--x:max(4.6vw,env(safe-area-inset-left),env(safe-area-inset-right));color:#fff}
+#startScreen[data-page=home]:before,#startScreen[data-page=studio]:before{background:linear-gradient(180deg,#070e1fda,transparent 35%,transparent 62%,#060b16f5),linear-gradient(90deg,#090f1dca,transparent 36%)}
+#startScreen[data-page=home]:before{background:linear-gradient(180deg,#0b0e1cbf,transparent 33%,transparent 64%,#080d19ef),linear-gradient(90deg,#080d19fa,#090f1ecf 19%,transparent 58%)}
+#startScreen header{gap:.7em}
+#startScreen #home{font-size:2.16em}
+#home small{border-left:1px solid #ffffff73;font:800 .4em/1.2 Manrope;padding:.48em 0 .48em 1.1em;color:#e3e7ed}
+#startScreen header>:not(#home):not(.grow),#homePanel nav button,#startScreen #shelf button{border:1px solid #e1edff29;background:linear-gradient(130deg,#232c3ee8,#0c131ff0);border-radius:.72em;box-shadow:inset 0 1px #ffffff0f,0 6px 16px #0a0c1742}
+#startScreen header .grow{background:none;border:0;box-shadow:none}
+#startScreen .user .avatarLabel,#homePanel nav button i{color:#ffd2a1}
+#startScreen .cta,#startScreen #views #inspect,#startScreen button.selected{color:#241505;background:linear-gradient(115deg,#ffd48b,#ff9c40);border:0;box-shadow:inset 0 1px #ffdbac,0 4px 18px #ee9d3e2e}
+#startScreen button.selected small,#startScreen button.selected b{color:#362518}
+#startScreen .cta:hover{background:#ffcf80}
+#startScreen a{color:var(--accent)}
+#homePanel{justify-content:space-between}
+#homePanel .hero19{display:flex;position:relative;align-items:center;flex:1;min-height:0}
+#homePad{position:absolute;inset:0 -1% 0 25%;touch-action:none;cursor:grab}
+#homePad:active{cursor:grabbing}
+#driverCard{width:31%;position:relative;pointer-events:none;text-shadow:0 3px 20px #0008}
+.edition19{display:flex;white-space:nowrap;align-items:center;gap:.8em;letter-spacing:.18em;font:800 clamp(9px,.87vw,16px)/1.2 Manrope;color:#ffbd75}
+.edition19 i{width:1.75em;height:.26em;background:currentColor}
+#owned19{color:#b4bdce;letter-spacing:.1em}
+#driverCard h1{font:800 clamp(30px,min(5.1vw,10vh),106px)/.93 'Barlow Condensed',Manrope,sans-serif;letter-spacing:-.02em;text-transform:uppercase;margin:.36em 0 .21em;overflow-wrap:anywhere}
+#trim19{font-size:1.06em;letter-spacing:.08em;color:#e4e6ed;font-weight:700}
+#numbers19{display:flex;gap:1.36em;margin:4vh 0}
+#numbers19 span{display:grid;gap:.29em}
+#numbers19 span+span{border-left:1px solid #d6e5ff55;padding-left:1.36em}
+#numbers19 b{font:800 2.26em/.95 'Barlow Condensed'}
+#numbers19 small{font-size:.92em;letter-spacing:.02em}
+.browse19{pointer-events:auto;display:inline-flex;gap:1.2em;align-items:center;font-size:.98em;letter-spacing:.12em;font-weight:800}
+#startScreen .browse19 button{height:3.26em;width:3.26em;background:#1a2131b8;border:1px solid #ffffff4d;border-radius:50%;padding:0}
+#homePanel footer{padding:0;border:0;align-items:stretch}
+#homePanel nav{flex:1;gap:.9vw}
+#homePanel nav button{width:auto;flex:1;height:100%;font-size:1.16em;gap:.78em}
+#homePanel nav button:hover{border-color:var(--accent);background:#262a3b}
+#homePanel .cta{min-width:0;width:25%;margin-left:.5vw;height:clamp(50px,10.5vh,99px);font:800 clamp(22px,4.7vh,46px)/1 'Barlow Condensed',Manrope,sans-serif;padding:0 1em;border-radius:.42em}
+#homePanel .cta i{font-size:1.11em}
+#startScreen .workName h2{font-size:clamp(22px,min(4vw,6.6vh),72px);text-shadow:0 1px 5px #09111bb8}
+#startScreen .workName small{color:#ffc991}
+#startScreen .workTop .row,#startScreen aside,#startScreen .sheet,#startScreen #categories{background:#0d1421eb;border-radius:1em}
+#startScreen .workTop .row{padding:.32em;gap:.33em}
+#startScreen #findCar{border:1px solid #ffffff3d;color:#fff;background:#222b3b;border-radius:.6em}
+#startScreen #shelf{gap:.65em;padding-bottom:.3em}
+#startScreen #shelf button{display:grid;grid-template-columns:5.7em 1fr;grid-template-rows:1fr 1fr;column-gap:.6em;row-gap:0;padding:.72em 1.15em .72em .7em;line-height:1.3;text-align:left;align-items:end;min-width:15.5em}
+#startScreen #shelf svg{grid-row:span 2;width:5.6em;height:2.56em;align-self:center;filter:drop-shadow(0 3px 3px #0009)}
+#startScreen #shelf button:before,#startScreen #shelf button:after{display:none}
+#startScreen #shelf button.selected{background:linear-gradient(125deg,#4c3824fa,#2e2119fa);border:1px solid var(--accent);box-shadow:inset 0 -2px var(--accent);color:white}
+#startScreen #shelf small{color:#ffc882;display:block;grid-column:2;align-self:start;margin-top:.32em}
+#startScreen #views button,.shell .orbit{background-color:#0f1724e3;border-radius:.64em}
+#startScreen #choose{border-radius:.72em;height:3.1em;line-height:1;padding:.5em 1.5em}
+#startScreen #stats span{border-color:var(--accent)}
+#startScreen .sheet,#startScreen .workTop{color:white}
+@media (max-height:520px) and (orientation:landscape){
+ #startScreen{--gap:1.49vh;padding-top:max(2.9vh,env(safe-area-inset-top));padding-bottom:max(3.2vh,env(safe-area-inset-bottom))}
+ #startScreen .workTop{min-height:3.3em}
+ #startScreen #shelf button{font-size:1.01em;padding:.48em 1.14em .48em .76em}
+ #startScreen #shelf small{margin-top:.18em}
+ #driverCard h1{font-size:min(4.69vw,10.1vh)}
+ #numbers19{margin:3.7vh 0}
+ #homePanel nav button{font-size:1.07em}
+ #startScreen .workshop{gap:1vh}
+ #startScreen #findCar{width:11vw;min-width:6.8em;padding:.5em .7em}
+}
+@media(orientation:portrait){
+ #startScreen[data-page=home]:before{background:linear-gradient(180deg,#060d1ae8,#070d1d99 26%,transparent 50%,#060b16f5)}
+ #homePanel .hero19{align-items:flex-start}
+ #driverCard{width:100%;text-align:center;align-self:stretch}
+ .edition19,#numbers19{justify-content:center}
+ #driverCard h1{font-size:min(10vw,6vh)}
+ #numbers19{margin:1.8vh auto}
+ #homePad{inset:24% -2% 5%}
+ .browse19{position:absolute;bottom:2vh;left:50%;transform:translateX(-50%);white-space:nowrap}
+ #numbers19 b{font-size:1.8em}
+ #homePanel footer{flex-direction:column;gap:1.8vh}
+ #homePanel .cta{width:100%;height:7.6vh;margin:0;font-size:3.5vh}
+ #homePanel nav button{height:8.4vh;font-size:2.6vw;gap:.64em;flex-direction:column}
+ #startScreen #home small{display:none}
+ #startScreen #home{font-size:1.5em}
+ #startScreen .workTop .row{font-size:.91em;flex-wrap:nowrap}
+ #startScreen #findCar{min-width:5.7em}
+ #startScreen #shelf button{font-size:1em;min-width:14.5em}
+ #startScreen #views button{font-size:.87em}
+}
+.world-map-window{width:min(94vw,calc(92dvh + 295px));height:min(92dvh,920px);display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr) min(33vw,295px)}
+.world-map-canvas-wrap{display:grid;place-items:center;grid-row:1/4;grid-column:1;background:#1a2b35;container-type:size}
+#worldMapCanvas{height:auto;max-height:100%;width:min(100%,92dvh);aspect-ratio:1;cursor:crosshair}
+@supports(width:1cqh){#worldMapCanvas{width:min(100cqw,100cqh)}}
+.world-map-header{padding:1em}
+.world-map-header h2{font-size:clamp(16px,2.1vw,22px)}
+.world-map-header button{flex:none}
+.map19Tools{display:flex;flex-direction:column;align-items:flex-start;gap:.72em;font:700 clamp(11px,1.52vw,14px) Manrope;padding:1.2em;overflow:auto;touch-action:pan-y;color:white}
+.map19Tools b{font:800 2.4em/.98 'Barlow Condensed',Manrope,sans-serif}
+.map19Tools span{color:var(--accent)}
+.map19Tools p{margin:0;color:#d4d8e6;line-height:1.5}
+.map19Tools button{font:inherit;background:var(--accent);border:0;border-radius:.64em;padding:.95em;color:#031e23;width:100%}
+.map19Tools #clear19{background:#243c4f;color:white}
+@media (orientation:portrait){
+ .world-map-window{display:flex;height:auto;max-height:96dvh}
+ .world-map-canvas-wrap{flex:none;height:clamp(150px,91vw,50dvh)}
+ .map19Tools{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+ .map19Tools p{grid-column:1/-1}
+}

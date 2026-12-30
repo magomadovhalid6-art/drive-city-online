@@ -22,8 +22,8 @@ function simulate(hz,duration,stats,input,v=0,gear='D',weather='sun'){
     yaw=drive(q,1/hz,pos,yaw,{...idle,...input},gear,stats,weather,[0],free).yaw;
   return {...q,...pos,yaw};
 }
-test('У всех 16 автомобилей есть салон, характеристики и рабочий старт на 120 Гц',()=>{
-  assert.equal(Object.keys(catalog).length,16);
+test('У всех 107 автомобилей есть салон, характеристики и рабочий старт на 120 Гц',()=>{
+  assert.equal(Object.keys(catalog).length,107);
   for(const id of Object.keys(catalog)){
     assert.ok(cabins[id],id);
     const stats=config(id);

@@ -1,0 +1,10 @@
+BMW G90 M5 by JUST GAME (https://sketchfab.com/JUSTGAME)
+https://sketchfab.com/3d-models/bmw-g90-m5-9dc9e5c88bec4faa94552fdd0b76ed21
+Distributed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Input file from the owner's asset library
+https://github.com/magomadovhalid6-art/city-race-assets/blob/main/bmw_g90_m5-v1%202.glb
+
+Drive City changes include mesh simplification, regrouping of components, material
+and paint adjustments, wheel, door, hood, trunk and window controls.

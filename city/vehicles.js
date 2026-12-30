@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.js';
-import {halo} from './materials.js';
-import {model} from './assets.js';
+import {halo} from './materials.js?v=1.9';
+import {model} from './assets.js?v=1.9';
 
 // Длина, высота задних фонарей и положение по ширине кузова в метрах.
 const types=[

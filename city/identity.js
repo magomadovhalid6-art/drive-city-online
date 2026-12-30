@@ -1,3 +1,4 @@
+import {catalog} from './profile.js?v=1.9';
 import * as T from '../vendor/three.js';
 import {mergeGeometries} from '../vendor/utils/BufferGeometryUtils.js';
 
@@ -34,14 +35,14 @@ function lettering(text,plate){
   }
   return decals.get(key);
 }
-export function identity(id,root){
-  const [text,y,z,hy,hz,ly,lz,nose]=plates[id];
+export function identity(id,root,t){
+  const [text,y,z,hy,hz,ly,lz,nose]=catalog[id].frame?[catalog[id].name,.572,catalog[id].length/2+.065]:id==='g90'?['M5',.812,2.447]:plates[id];
   const label=(name,x,Y,Z,w,h,plate=false)=>{
     const mat=new T.MeshBasicMaterial({map:lettering(name,plate),transparent:!plate,alphaTest:.2,toneMapped:false});
     const mesh=new T.Mesh(new T.PlaneGeometry(w,h),mat);
     mesh.rotation.y=Math.PI;mesh.position.set(x,Y,-Z);root.add(mesh);
   };
-  label(text,0,y,z,.508,.119,true);
+  label(t.plate?t.plate+' | '+t.region:text,0,y,z,.508,.119,true);
   if(['granta','vesta','niva'].includes(id))label('L A D A',0,.935,z,.492,.083);
   if(id==='g63')label('AMG',.648,1.037,2.419,.264,.071);
   if(!nose)return;

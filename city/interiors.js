@@ -1,11 +1,12 @@
 // Интерьеры собраны в масштабе игрового мира. Локальная ось +Z смотрит вперёд.
 import * as T from '../vendor/three.js';
 import {mergeGeometries} from '../vendor/utils/BufferGeometryUtils.js';
-import {catalog} from './profile.js';
-import {painted} from './materials.js';
+import {catalog} from './profile.js?v=1.9';
+import {painted} from './materials.js?v=1.9';
 
 export const cabins={
   // Логотип, приборы, консоль, дефлекторы, цвет подсветки, отделка, радиус обода
+  g90:['M5','m','wide',2,'#63dcff',0x663333,.188],
   m4:['M4','m','wide',2,'#81c9ff',0x28303a,.184],
   bmw:['M5','m','tablet',2,'#ff7356',0x465163,.192],
   silverSedan:['BMW','analog','tablet',2,'#ff8524',0x855a38,.199],
@@ -23,10 +24,16 @@ export const cabins={
   sport:['718','triple','sport',2,'#ffca40',0x705044,.176],
   taxi:['VW','analog','media',2,'#e9efff',0x454b58,.202]
 };
+for(const [id,c] of Object.entries(catalog)){
+  if(!c.frame||cabins[id])continue;
+  const {v,i}=c.frame;
+  const ref=cabins[['vesta','niva','bmw','rs7','g63','m4'][(i+v)%6]];
+  cabins[id]=[c.name.split(' ')[1],ref[1],ref[2],2+i%3,ref[4],c.paint,.214-v*.006];
+}
 export function interior(id,paint){
   const [brand,dials,layout,count,accent,insert,r]=cabins[id];
   const cabin=new T.Group(),wheel=new T.Group();
-  const suv=id==='g63'||id==='niva',classic=dials==='classic',amg=brand==='AMG',wide=layout==='wide';
+  const suv=id==='g63'||id==='niva'||catalog[id].frame?.roof>1.65,classic=dials==='classic',amg=brand==='AMG',wide=layout==='wide';
   const premium=wide||dials==='m'||layout==='dual',height=suv?.276:id==='sport'?-.074:0;
   cabin.position.y=height;
   const textures=[],batches=new Map();
@@ -142,9 +149,9 @@ export function interior(id,paint){
   });
   for(const [parent,geos] of batches)parent.add(new T.Mesh(mergeGeometries(geos),solid));
   let prev='';
-  function update(kmh,gear,steer){
-    wheel.rotation.z=steer*2.27;
-    const key=gear+kmh;if(key===prev)return;
+  function update(kmh,gear,steer,rpm=820,angle=900){
+    wheel.rotation.z=steer*angle*Math.PI/360;
+    const key=gear+kmh+"-"+Math.round(rpm/100);if(key===prev)return;
     prev=key;
     const ctx=dash.image.getContext('2d');
     ctx.fillStyle='#080e15';ctx.fillRect(0,0,512,220);ctx.textAlign='center';
@@ -166,8 +173,8 @@ export function interior(id,paint){
       ctx.fillStyle=accent;ctx.beginPath();ctx.arc(0,0,6,0,6.29);ctx.fill();ctx.restore();
     };
     const value=kmh/catalog[id].max;
-    if(dials==='triple'){dial(93,61,value);dial(256,97,(kmh%55)/65+.12);dial(419,61,.64)}
-    else{dial(106,88,value,catalog[id].max);dial(406,88,(kmh%55)/65+.12)}
+    if(dials==='triple'){dial(93,61,value);dial(256,97,rpm/9000);dial(419,61,.64)}
+    else{dial(106,88,value,catalog[id].max);dial(406,88,rpm/9000)}
     ctx.fillStyle='#080e15';ctx.fillRect(192,9,128,64);
     ctx.font='bold 28px Arial';ctx.fillStyle=accent;ctx.fillText(gear,256,149);
     ctx.fillStyle='white';ctx.font='bold 54px Arial';ctx.fillText(kmh,256,55);

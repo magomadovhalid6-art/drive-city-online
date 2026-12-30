@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.js';
-import {painted} from './materials.js';
+import {painted} from './materials.js?v=1.9';
 
 export function landmarks({b,put,cube,ball,clay,trim,cone,post,glassWall,collider,points,building,green,paintSign}){
   const cream=0xfef1d4,brick=0xb53c27,roof=0x23705b,gold=0xffc15d,slate=0x395265;

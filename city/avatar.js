@@ -1,6 +1,10 @@
 import * as T from '../vendor/three.js';
 
 export const choices={
+  sex:['Телосложение','Мужское','Женское'],
+  face:['Лицо','Овальное','Круглое','Узкое'],
+  beard:['Борода','Нет','Щетина','Борода'],
+  extra:['Аксессуары','Нет','Очки','Наушники'],
   skin:['Тон кожи',0xf0c4a2,0xc78f68,0x975839,0x6b402c,0x442921],
   style:['Причёска','Короткая','Каре','Кепка','Пучок'],
   hair:['Волосы',0x23191b,0x543528,0xc3985f,0x9c462b,0xb6bac2],
@@ -9,9 +13,10 @@ export const choices={
   jeans:['Брюки',0x27364b,0x15161a,0x846247,0x415449,0x678fb4],
   shoes:['Кроссовки',0xeeeeea,0x181921,0xc02b22,0xf1bc37,0x4289db]
 };
-export const encodeAvatar=a=>Object.keys(choices).map(k=>a[k]).join('');
+const order=['skin','style','hair','top','color','jeans','shoes','sex','face','beard','extra'];
+export const encodeAvatar=a=>order.map(k=>a[k]??0).join('');
 export function decodeAvatar(code){
-  return Object.fromEntries(Object.keys(choices).map((k,i)=>{
+  return Object.fromEntries(order.map((k,i)=>{
     const n=Number(String(code)[i]);
     return [k,Number.isInteger(n)&&n>=0&&n<choices[k].length-1?n:0];
   }));
@@ -31,7 +36,7 @@ export function driver(){
   const body=part(person,'color',0,1.096,0,.537,.767,.339);
   part(person,'jeans',0,.831,0,.476,.302,.314);
   part(person,'skin',0,1.466,0,.176,.234,.187);
-  part(person,'skin',0,1.64,.024,.345,.421,.358);
+  const face=part(person,'skin',0,1.64,.024,.345,.421,.358);
   part(person,'skin',0,1.602,.197,.054,.064,.044);
   part(person,'hair',0,1.55,.177,.071,.011,.013,true);
   part(person,'hair',0,1.772,-.012,.374,.215,.376);
@@ -45,6 +50,10 @@ export function driver(){
   part(hood,'color',0,.957,.11,.329,.18,.128);
   part(jacket,'dark',0,1.144,.157,.126,.54,.029,true);
   part(jacket,'light',0,1.144,.176,.013,.54,.014,true);
+  const beard=part(person,'hair',0,1.513,.093,.26,.17,.178);
+  const glasses=group(),phones=group();
+  part(glasses,'dark',0,1.649,.198,.32,.067,.022,true);
+  for(const s of [-1,1])part(phones,'dark',s*.193,1.64,0,.089,.148,.135);
   const sleeves=[];
   for(const sign of [-1,1]){
     part(person,'skin',.161*sign,1.62,.001,.067,.096,.058);
@@ -69,11 +78,15 @@ export function driver(){
     for(const key of ['skin','hair','color','jeans','shoes'])materials[key].color.setHex(choices[key][a[key]+1]);
     long.visible=a.style===1;cap.visible=a.style===2;bun.visible=a.style===3;
     hood.visible=a.top===1;jacket.visible=a.top===2;
-    body.scale.x=a.top===0?.5:.553;
+        body.scale.x=(a.top===0?.5:.553)*(a.sex?.84:1);
+    person.scale.y=a.sex?.947:1;
+    face.scale.x=[.345,.385,.314][a.face]||.345;
+    beard.visible=!!a.beard;beard.scale.y=a.beard===1?.097:.181;
+    glasses.visible=a.extra===1;phones.visible=a.extra===2;
     for(const sleeve of sleeves)sleeve.material=a.top===0?materials.skin:materials.color;
   }
-  function walk(swing){
-    rig.leftArm.rotation.x=swing;rig.rightArm.rotation.x=-swing;
+  function walk(swing,wave=0){
+    rig.leftArm.rotation.x=swing;rig.rightArm.rotation.x=-swing;rig.rightArm.rotation.z=wave?2.45+.36*Math.sin(wave*13):.11;
     rig.leftLeg.rotation.x=-swing;rig.rightLeg.rotation.x=swing;
   }
   return {person,dress,walk};

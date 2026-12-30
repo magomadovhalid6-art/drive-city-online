@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.js';
-import {groundTexture} from './assets.js';
-import {randomSeries} from './traffic.js';
+import {groundTexture} from './assets.js?v=1.9';
+import {randomSeries} from './traffic.js?v=1.9';
 
 export function painted(w,h,draw) {
   const c=document.createElement('canvas');
@@ -14,7 +14,7 @@ export function painted(w,h,draw) {
 }
 
 export function streetSurface() {
-  const tiling=2300/6;
+  const tiling=3100/6;
   const map=groundTexture("asphalt_01.jpg",tiling);
   const normalMap=groundTexture("roadnormal.jpg",tiling,true);
   return new T.MeshStandardMaterial({map,normalMap,normalScale:new T.Vector2(.32,.32),roughness:.9});

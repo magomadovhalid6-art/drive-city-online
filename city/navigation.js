@@ -1,10 +1,11 @@
 
+import {circuit,mountainPath} from './expansion.js?v=1.9';
 export function drawMap(canvas,world,position,yaw,cars,onFoot,vehicle) {
   const ctx=canvas.getContext('2d'),size=canvas.width;
   const full=canvas.id==='worldMapCanvas';
-  const scale=size/(full?2300:252);
+  const scale=size/(full?3120:252);
   const X=x=>size/2-(x-(full?0:position.x))*scale;
-  const Y=z=>size/2-(z-(full?0:position.z))*scale;
+  const Y=z=>size/2-(z-(full?300:position.z))*scale;
   const rect=(x,z,w,d,color)=>{
     ctx.fillStyle=color;
     ctx.fillRect(X(x+w/2),Y(z+d/2),w*scale,d*scale);
@@ -16,6 +17,21 @@ export function drawMap(canvas,world,position,yaw,cars,onFoot,vehicle) {
     rect(a,0,14.8,2216,'#58707c');rect(0,a,2216,14.8,'#58707c');
   }
   rect(0,0,4,2200,'#aabec7');
+  for(const s of [-1,1]){
+    rect(s*1450,300,23,2900,'#638091');rect(s*1300,300,23,2900,'#638091');
+    rect(0,300+s*1450,2900,23,'#638091');
+    for(let i=0;i<30;i+=2)rect(s*1300,-1100+i*100,390,16,'#638091');
+  }
+  rect(0,1140,2216,16,'#7995a6');
+  rect(-650,1244,700,47,'#7995a6');
+  rect(-650,1244,700,4,'#e1e9ec');
+  rect(-129,1240,66,100,'#496873');
+  rect(795,1360,18,445,'#7995a6');
+  for(const track of [n=>circuit(n*Math.PI/60),n=>[mountainPath(1170+n*4.3),1170+n*4.3]]){
+    ctx.strokeStyle='#7995a6';ctx.lineWidth=scale*20;ctx.beginPath();
+    for(let i=0;i<=120;i++){const [x,z]=track(i);ctx.lineTo(X(x),Y(z))}
+    ctx.stroke();
+  }
   function dot(x,z,r,c) {
     ctx.fillStyle=c;ctx.beginPath();ctx.arc(X(x),Y(z),r,0,Math.PI*2);ctx.fill();
   }
@@ -42,7 +58,7 @@ export function drawMap(canvas,world,position,yaw,cars,onFoot,vehicle) {
     label(world.theme.label.toUpperCase(),X(0),Y(970),'white',30);
     for(const p of world.points) {
       dot(p.x,p.z,5,'#9fcdff');
-      if(!['Автосалон','Паркинг','АЗС'].includes(p.label))label(p.label,X(p.x)+(p.x<0?-50:50),Y(p.z)-16,'#b1e1ff',15);
+      if(!['Автосалон','Паркинг','АЗС'].includes(p.label))label(p.label,X(p.x)+(p.x<0?-50:50),Y(p.z)-16,'#b1e1ff',21);
     }
   }else{
     for(const p of world.points) {
@@ -51,8 +67,9 @@ export function drawMap(canvas,world,position,yaw,cars,onFoot,vehicle) {
       label(p.label,x,y,'#caeaff',13);
     }
   }
-  if(world.goal){
-    const dx=X(world.goal.x)-size/2,dy=Y(world.goal.z)-size/2;
+  const goal=world.goal||world.destination;
+  if(goal){
+    const dx=X(goal.x)-size/2,dy=Y(goal.z)-size/2;
     const k=full?1:Math.min(1,(size/2-14)/Math.max(1,Math.hypot(dx,dy)));
     const x=size/2+dx*k,y=size/2+dy*k;
     ctx.save();ctx.strokeStyle='#ffc049';ctx.lineWidth=3;
